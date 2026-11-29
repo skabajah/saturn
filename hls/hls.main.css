@@ -299,9 +299,9 @@ html, body {
 
 .channel.active .num {
   font-size: 7vw;
-  color: black;
-  opacity: 40%;
-font-weight: 700;
+  color: #00000050;
+  font-weight: 700;
+  -webkit-text-stroke: thin solid #e6e6e636 ;
 }
 
 
