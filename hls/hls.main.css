@@ -298,8 +298,10 @@ html, body {
 }
 
 .channel.active .num {
-  color: white;
-  font-size: 6vw;
+  font-size: 7vw;
+  color: black;
+  opacity: 40%;
+font-weight: 700;
 }
 
 
