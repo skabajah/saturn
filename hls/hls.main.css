@@ -313,7 +313,7 @@ html, body {
   background-repeat: no-repeat;
   background-position-x: center;
   background-position-y: center;
-  filter: blur(3vw);
+  filter: blur(3vw) opacity(50%);
   animation: spin 30s linear infinite;
   z-index: -1;
 }
