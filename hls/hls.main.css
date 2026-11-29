@@ -301,7 +301,7 @@ html, body {
   font-size: 7vw;
   color: #00000050;
   font-weight: 700;
-  -webkit-text-stroke: 1px #e6e6e636 ;
+  -webkit-text-stroke: 0.5px #e6e6e636 ;
 }
 
 
