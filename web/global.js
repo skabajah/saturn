@@ -23,6 +23,7 @@ let hls = null;                  // populated only in the HLS.js build
 // --- Elements ---
 const player = document.getElementById('videoPlayer');
 const menuBar = document.getElementById('menuBar');
+const notice = document.getElementById('notice');
 
 // --- Capability detection (evaluated once at load) ---
 // true  → hls.min.js was loaded and the browser supports MSE (Electron/Chromium)
@@ -356,7 +357,6 @@ window.addEventListener('beforeunload', () => {
 
 // --- Demo notice (safe if #notice is absent, as in the Electron build) ---
 document.querySelector('#notice .notice-right')?.addEventListener('click', () => {
-  const notice = document.getElementById('notice');
   if (notice) notice.style.visibility = 'hidden';
 });
 
