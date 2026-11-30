@@ -219,7 +219,7 @@ html, body {
   flex-direction:  row;
   align-self: center;
   justify-content: space-evenly; 
-  border: solid thin #e6e6e636;
+  border: solid 1px #e6e6e636;
   border-radius: 0;
   background: #ffffff12;
   backdrop-filter: blur(8px);
@@ -252,7 +252,7 @@ html, body {
   justify-content: center;
   align-self: center;
   overflow: hidden;
-  border: thin solid #e6e6e636;
+  border: 1px solid #e6e6e636;
   border-radius: 50%;
   width: 8vw;
   height: 8vw;
@@ -302,7 +302,7 @@ html, body {
   font-size: 7vw;
   color: #00000050;
   font-weight: 700;
-  -webkit-text-stroke: 0.5px #e6e6e636 ;
+  -webkit-text-stroke: 1px #e6e6e636 ;
 }
 
 
