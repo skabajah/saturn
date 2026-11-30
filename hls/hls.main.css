@@ -84,7 +84,7 @@ html, body {
 .footer-left { left: 1%; }
 .footer-right { right: 1%; }
 
-/* ===== Notice ==== */
+/* ===== Demo Notice  ==== */
 #notice {
     position: fixed;
     z-index: 800;
