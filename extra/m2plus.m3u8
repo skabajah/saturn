@@ -1,3 +1,4 @@
 #EXTM3U
-#EXTINF:-1,2M Monde +1 (1080p)
-https://d2qh3gh0k5vp3v.cloudfront.net/v1/manifest/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-n6pess5lwbghr/655eb551-23f3-4d87-a8b5-0de770db5b78/0.m3u8
+#EXT-X-VERSION:3
+#EXTINF:-1,2M Monde HD
+https://n-2-2.eu.cdn-redge.media/livehls/oeu/mt/live/2m_monde/live.livx/playlist.m3u8?bitrate=692000&audioId=1&videoId=16
