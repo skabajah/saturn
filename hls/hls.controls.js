@@ -45,22 +45,17 @@ function resetMenuTimer() {
 
 // --- Core ---
 function clearLast() {
-  // 1) Tear down the hls instance
   if (hls) {
+    hls.off(Hls.Events.ERROR);
+    hls.off(Hls.Events.MANIFEST_PARSED);
     hls.destroy();
     hls = null;
   }
-
-  // 2) Clear any stale event handlers on the video element
   player.oncanplay = null;
   player.onerror = null;
-
-  // 3) Reset the media element so old buffered data can't fire late events
   player.pause();
   player.removeAttribute('src');
-  player.load();  // forces the element to drop buffered data
-
-  // 4) Clear the loading flag so the new channel starts fresh
+  player.load();
   isLoading = false;
 }
 
@@ -71,48 +66,38 @@ function changeChannel(delta) {
   showMenu();
 }
 
+
 function playCurrentChannel() {
   const ch = channels[currentIndex];
   if (!ch) return;
 
   localStorage.setItem('saturn_last_channel_index', String(currentIndex));
-  
-  clearLast();          // ← breaks the cross-channel lea
 
+  clearLast();          // now also detaches listeners
   isLoading = true;
 
-  // Tear down any previous HLS instance so audio/video doesn't overlap
-  if (hls) {
-    hls.destroy();
-    hls = null;
-  }
-
   const url = ch.url;
+  const myIndex = currentIndex;
 
-  // Force hls.js on Chromium/Electron. Fallback to native on Safari.
   if (window.Hls && Hls.isSupported()) {
-    hls = new Hls({
-      enableWorker: true,
-      lowLatencyMode: true
-    });
-    
-    hls.loadSource(url);
-    hls.attachMedia(player);
+    const myHls = new Hls({ enableWorker: true, lowLatencyMode: true });
+    hls = myHls;
 
-    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+    myHls.loadSource(url);
+    myHls.attachMedia(player);
+
+    myHls.on(Hls.Events.MANIFEST_PARSED, () => {
       player.play().catch(() => {});
     });
 
-    // If it fails, print the exact reason to the DevTools Console
-    hls.on(Hls.Events.ERROR, (event, data) => {
-      if (data.fatal) {
-        console.error("HLS FAILED:", data);
-        isLoading = false;
-        showMenu();
-      }
+    myHls.on(Hls.Events.ERROR, (event, data) => {
+      if (!data.fatal) return;
+      if (hls !== myHls) return;
+      console.error("HLS FAILED:", data);
+      isLoading = false;
+      showMenu();
     });
   } else {
-    // Native fallback (Safari/WebKit)
     player.src = url;
     player.play().catch(() => {});
   }
@@ -122,6 +107,13 @@ function playCurrentChannel() {
     showMenu();
     resetMenuTimer();
   };
+
+  setTimeout(() => {
+    if (currentIndex === myIndex && isLoading) {
+      isLoading = false;
+      showMenu();
+    }
+  }, 15000);
 
   highlightChannel();
 }
