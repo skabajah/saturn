@@ -44,6 +44,26 @@ function resetMenuTimer() {
 }
 
 // --- Core ---
+function clearLast() {
+  // 1) Tear down the hls instance
+  if (hls) {
+    hls.destroy();
+    hls = null;
+  }
+
+  // 2) Clear any stale event handlers on the video element
+  player.oncanplay = null;
+  player.onerror = null;
+
+  // 3) Reset the media element so old buffered data can't fire late events
+  player.pause();
+  player.removeAttribute('src');
+  player.load();  // forces the element to drop buffered data
+
+  // 4) Clear the loading flag so the new channel starts fresh
+  isLoading = false;
+}
+
 function changeChannel(delta) {
   if (!channels.length) return;
   currentIndex = (currentIndex + delta + channels.length) % channels.length;
@@ -57,6 +77,8 @@ function playCurrentChannel() {
 
   localStorage.setItem('saturn_last_channel_index', String(currentIndex));
   
+  clearLast();          // ← breaks the cross-channel lea
+
   isLoading = true;
 
   // Tear down any previous HLS instance so audio/video doesn't overlap
