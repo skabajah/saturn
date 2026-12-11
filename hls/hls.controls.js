@@ -24,6 +24,9 @@ let hls = null;                  // active Hls instance
 const player = document.getElementById('videoPlayer');
 const menuBar = document.getElementById('menuBar');
 
+// --- Config ---
+const MAX_HEIGHT = 720;   // never play above this resolution
+
 // --- Menu show/hide + timeout ---
 function showMenu() {
   isMenuVisible = true;
@@ -42,6 +45,26 @@ function resetMenuTimer() {
   clearTimeout(menuTimer);
   menuTimer = setTimeout(() => hideMenu(), 3500);
 }
+
+// ─── OPTIONAL: 720p cap for multi-variant sources ───
+// To remove this feature entirely:
+//   1. Delete this function
+//   2. Delete the single line that calls it in playCurrentChannel
+function applyMaxHeightCap(myHls, maxHeight) {
+  const levels = (myHls && myHls.levels) || [];
+  if (levels.length <= 1) return;         // nothing to cap
+  let capIndex = -1;
+  let capHeight = 0;
+  for (let i = 0; i < levels.length; i++) {
+    const h = levels[i].height || 0;
+    if (h <= maxHeight && h > capHeight) {
+      capHeight = h;
+      capIndex = i;
+    }
+  }
+  if (capIndex >= 0) myHls.autoLevelCapping = capIndex;
+}
+// ─────────────────────────────────────────────────────
 
 // --- Core ---
 function clearLast() {
@@ -86,8 +109,12 @@ function playCurrentChannel() {
     myHls.loadSource(url);
     myHls.attachMedia(player);
 
-    myHls.on(Hls.Events.MANIFEST_PARSED, () => {
+    // myHls.on(Hls.Events.MANIFEST_PARSED, () => {
+    myHls.on(Hls.Events.MANIFEST_PARSED, (e, data) => {
+
       if (hls !== myHls) return;   
+      applyMaxHeightCap(myHls, MAX_HEIGHT);   // ← the whole feature, one line
+
       player.play().catch(() => {});
     });
 
