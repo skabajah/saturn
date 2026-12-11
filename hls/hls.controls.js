@@ -87,6 +87,7 @@ function playCurrentChannel() {
     myHls.attachMedia(player);
 
     myHls.on(Hls.Events.MANIFEST_PARSED, () => {
+      if (hls !== myHls) return;   
       player.play().catch(() => {});
     });
 
