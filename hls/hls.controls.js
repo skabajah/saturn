@@ -47,10 +47,7 @@ function resetMenuTimer() {
   menuTimer = setTimeout(() => hideMenu(), 3500);
 }
 
-// ─── OPTIONAL: resolution bounds for multi-variant sources ───
-// To remove this feature entirely:
-//   1. Delete this function
-//   2. Delete the single line that calls it in playCurrentChannel
+// resolution bounds for multi-variant sources ───
 function applyResolutionBounds(myHls, minHeight, maxHeight) {
   const levels = (myHls && myHls.levels) || [];
   if (levels.length <= 1) return;   // nothing to cap
@@ -131,11 +128,9 @@ function playCurrentChannel() {
     myHls.loadSource(url);
     myHls.attachMedia(player);
 
-    // myHls.on(Hls.Events.MANIFEST_PARSED, () => {
     myHls.on(Hls.Events.MANIFEST_PARSED, (e, data) => {
 
       if (hls !== myHls) return;   
-      // applyMaxHeightCap(myHls, MAX_HEIGHT);   // cap
       applyResolutionBounds(myHls, MIN_HEIGHT, MAX_HEIGHT); //cap 
 
       player.play().catch(() => {});
