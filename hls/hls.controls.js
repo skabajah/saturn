@@ -47,13 +47,15 @@ function resetMenuTimer() {
   menuTimer = setTimeout(() => hideMenu(), 3500);
 }
 
-// ─── OPTIONAL: 720p cap for multi-variant sources ───
+// ─── OPTIONAL: resolution bounds for multi-variant sources ───
 // To remove this feature entirely:
 //   1. Delete this function
 //   2. Delete the single line that calls it in playCurrentChannel
-function applyMaxHeightCap(myHls, maxHeight) {
+function applyResolutionBounds(myHls, minHeight, maxHeight) {
   const levels = (myHls && myHls.levels) || [];
-  if (levels.length <= 1) return;         // nothing to cap
+  if (levels.length <= 1) return;   // nothing to cap
+
+  // Ceiling: highest level with height <= maxHeight
   let capIndex = -1;
   let capHeight = 0;
   for (let i = 0; i < levels.length; i++) {
@@ -64,8 +66,27 @@ function applyMaxHeightCap(myHls, maxHeight) {
     }
   }
   if (capIndex >= 0) myHls.autoLevelCapping = capIndex;
+
+  // Floor: lowest level with height >= minHeight
+  if (!minHeight || minHeight <= 0) return;   // floor disabled
+  let floorIndex = -1;
+  let floorHeight = Infinity;
+  for (let i = 0; i < levels.length; i++) {
+    const h = levels[i].height || 0;
+    if (h >= minHeight && h < floorHeight) {
+      floorHeight = h;
+      floorIndex = i;
+    }
+  }
+  if (floorIndex < 0) return;   // no level >= minHeight; can't enforce
+
+  myHls.on(Hls.Events.LEVEL_SWITCHED, (e, data) => {
+    if (data.level < floorIndex) {
+      myHls.nextLevel = floorIndex;
+    }
+  });
 }
-// ─────────────────────────────────────────────────────
+// ──────────────────────────────────────────────────────────
 
 // --- Core ---
 function clearLast() {
@@ -114,7 +135,8 @@ function playCurrentChannel() {
     myHls.on(Hls.Events.MANIFEST_PARSED, (e, data) => {
 
       if (hls !== myHls) return;   
-      applyMaxHeightCap(myHls, MAX_HEIGHT);   // cap
+      // applyMaxHeightCap(myHls, MAX_HEIGHT);   // cap
+      applyResolutionBounds(myHls, MIN_HEIGHT, MAX_HEIGHT); //cap 
 
       player.play().catch(() => {});
     });
