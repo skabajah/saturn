@@ -25,8 +25,8 @@ const player = document.getElementById('videoPlayer');
 const menuBar = document.getElementById('menuBar');
 
 // --- Config ---
-const MAX_HEIGHT = 720;   // never play above this resolution
-const MIN_HEIGHT = 480;
+const MAX_HEIGHT = 720;   // max resolution
+const MIN_HEIGHT = 720;
 
 // --- Menu show/hide + timeout ---
 function showMenu() {
