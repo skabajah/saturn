@@ -26,6 +26,7 @@ const menuBar = document.getElementById('menuBar');
 
 // --- Config ---
 const MAX_HEIGHT = 720;   // never play above this resolution
+const MIN_HEIGHT = 480;
 
 // --- Menu show/hide + timeout ---
 function showMenu() {
