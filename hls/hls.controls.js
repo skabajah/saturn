@@ -113,7 +113,7 @@ function playCurrentChannel() {
     myHls.on(Hls.Events.MANIFEST_PARSED, (e, data) => {
 
       if (hls !== myHls) return;   
-      applyMaxHeightCap(myHls, MAX_HEIGHT);   // ← the whole feature, one line
+      applyMaxHeightCap(myHls, MAX_HEIGHT);   // cap
 
       player.play().catch(() => {});
     });
