@@ -236,7 +236,8 @@ document.addEventListener('keydown', e => {
       break;
 
     case 'ArrowUp':
-      showMenu();
+      // showMenu();
+      toggleFullscreen();
       break;
 
     case 'ArrowDown':
