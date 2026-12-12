@@ -21,8 +21,10 @@ let isLoading = false;
 let hls = null;                  // active Hls instance
 
 // --- Elements ---
+const app = document.getElementById('app');
 const player = document.getElementById('videoPlayer');
 const menuBar = document.getElementById('menuBar');
+const wrapper = document.getElementById('videoWrapper');
 
 
 // --- Config ---
@@ -88,7 +90,6 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
 
 // channel poster 
 function applyPosterForChannel(ch) {
-  const wrapper = document.getElementById('videoWrapper');
 
   // Remove any existing radio cover first (always)
   let radioCover = document.getElementById('radioCover');
@@ -111,7 +112,7 @@ function applyPosterForChannel(ch) {
   radioCover.id = 'radioCover';
   radioCover.style.backgroundImage = `url("${poster}")`;
   radioCover.classList.add('visible');
-  wrapper.appendChild(radioCover);
+  app.appendChild(radioCover);
 }
 
 
@@ -422,7 +423,6 @@ function buildMenuBar() {
 
 // --- Fullscreen toggle ---
 function toggleFullscreen() {
-  const app = document.getElementById('app');
   if (!document.fullscreenElement) {
     app.requestFullscreen?.();
   } else {
