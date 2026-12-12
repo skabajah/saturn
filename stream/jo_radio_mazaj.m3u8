@@ -1,0 +1,4 @@
+#EXTM3U
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="jo_radio_mazaj",DEFAULT=YES,AUTOSELECT=YES,URI="https://mazajfm.ice.infomaniak.ch/mazajfm-192.mp3"
+#EXT-X-STREAM-INF:AUDIO="aud"
+https://mazajfm.ice.infomaniak.ch/mazajfm-192.mp3
