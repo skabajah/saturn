@@ -1,4 +1,0 @@
-#EXTM3U
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="lb_aghani_fm",DEFAULT=YES,AUTOSELECT=YES,URI="https://streaming.nrjaudio.fm/ou6pfgxp336f"
-#EXT-X-STREAM-INF:AUDIO="aud"
-https://streaming.nrjaudio.fm/ou6pfgxp336f
