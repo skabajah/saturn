@@ -85,6 +85,16 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
 }
 // ──────────────────────────────────────────────────────────
 
+// channel poster 
+function getPosterForChannel(ch) {
+  const match = ch.name.match(/^(\d+)\)/);
+  if (!match) return '';
+  const num = parseInt(match[1], 10);
+  if (num < 80 || num > 89) return '';
+  return ch.logo || '';
+}
+
+
 // --- Core ---
 function clearLast() {
   if (hls) {
@@ -116,6 +126,7 @@ function playCurrentChannel() {
   localStorage.setItem('saturn_last_channel_index', String(currentIndex));
 
   clearLast();          // now also detaches listeners
+  player.poster = getPosterForChannel(ch) || '';
   isLoading = true;
 
   const url = ch.url;
