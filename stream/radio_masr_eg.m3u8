@@ -1,0 +1,4 @@
+#EXTM3U
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="radio_masr_eg",DEFAULT=YES,AUTOSELECT=YES,URI="https://live.eu-north-1b.cf.dmcdn.net/sec2(BItMUuY05izflDtAWMl891RVC7Ed4jHumV0dfEEp6OunusFUDkcjMwZSUkzN18PCisyE5KYUvR9kjuhZSdql7JTlTum4jPg0-_XiGZd355CQyUaJQwdvLvcIk5L2hKa0qFwPVsf1HlVCYKC9xroBcadKovnucdOModAFAE8FFyct_RyZ2xU3aESyl3oyDv6I)/dm/005/3/x8n6dpk/s/live-aac-128.m3u8"
+#EXT-X-STREAM-INF:AUDIO="aud"
+https://live.eu-north-1b.cf.dmcdn.net/sec2(BItMUuY05izflDtAWMl891RVC7Ed4jHumV0dfEEp6OunusFUDkcjMwZSUkzN18PCisyE5KYUvR9kjuhZSdql7JTlTum4jPg0-_XiGZd355CQyUaJQwdvLvcIk5L2hKa0qFwPVsf1HlVCYKC9xroBcadKovnucdOModAFAE8FFyct_RyZ2xU3aESyl3oyDv6I)/dm/005/3/x8n6dpk/s/live-aac-128.m3u8
