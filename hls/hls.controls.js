@@ -88,10 +88,14 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
 
 // channel poster 
 function applyPosterForChannel(ch) {
+  const wrapper = document.getElementById('videoWrapper');
 
-  const radioCover = document.createElement('div');
-  radioCover.id = 'radioCover';
-  document.getElementById('videoWrapper').appendChild(radioCover);
+  // Remove any existing radio cover first (always)
+  let radioCover = document.getElementById('radioCover');
+  if (radioCover) {
+    radioCover.remove();
+    radioCover = null;
+  }
 
   const match = ch.name.match(/^(\d+)\)/);
   let poster = '';
@@ -100,13 +104,14 @@ function applyPosterForChannel(ch) {
     if (num >= 80 && num <= 89) poster = ch.logo || '';
   }
 
-  if (poster) {
-    radioCover.style.backgroundImage = `url("${poster}")`;
-    radioCover.classList.add('visible');
-  } else {
-    radioCover.classList.remove('visible');
-    radioCover.style.backgroundImage = '';
-  }
+  // Only build the div when we actually have a poster (80s range)
+  if (!poster) return;
+
+  radioCover = document.createElement('div');
+  radioCover.id = 'radioCover';
+  radioCover.style.backgroundImage = `url("${poster}")`;
+  radioCover.classList.add('visible');
+  wrapper.appendChild(radioCover);
 }
 
 
