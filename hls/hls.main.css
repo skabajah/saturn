@@ -132,6 +132,15 @@ html, body {
   outline: none !important;
 }
 
+/*radio cover */
+
+#radioCover 
+ { 
+  display: flex;
+  width: 80vw;
+ }
+
+
 /* =========================
    Menu bar (bottom) + slide
    ========================= */
