@@ -23,9 +23,7 @@ let hls = null;                  // active Hls instance
 // --- Elements ---
 const player = document.getElementById('videoPlayer');
 const menuBar = document.getElementById('menuBar');
-const radioCover = document.createElement('div');
-radioCover.id = 'radioCover';
-document.getElementById('videoWrapper').appendChild(radioCover);
+
 
 // --- Config ---
 const MAX_HEIGHT = 720;   // max resolution
@@ -90,6 +88,11 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
 
 // channel poster 
 function applyPosterForChannel(ch) {
+
+  const radioCover = document.createElement('div');
+  radioCover.id = 'radioCover';
+  document.getElementById('videoWrapper').appendChild(radioCover);
+
   const match = ch.name.match(/^(\d+)\)/);
   let poster = '';
   if (match) {
