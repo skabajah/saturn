@@ -1,4 +1,0 @@
-#EXTM3U
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="ae_radio_arabiya",DEFAULT=YES,AUTOSELECT=YES,URI="https://n0b.radiojar.com/s1mygd1frxquv?rj-ttl=5&rj-tok=AAABd-QWNk8AtBcjbHszsj2_Ww&DIST=TuneIn&TGT=TuneIn&maxServers=2&gdpr=0&partnertok=eyJhbGciOiJIUzI1NiIsImtpZCI6InR1bmVpbiIsInR5cCI6IkpXVCJ9.eyJ0cnVzdGVkX3BhcnRuZXIiOnRydWUsImlhdCI6MTc5NzExNjk2NywiaXNzIjoidGlzcnYifQ.jx3wCpO56y5xYkGV6UPkkDWq3IOfRuQr1IA8oowkoUI"
-#EXT-X-STREAM-INF:AUDIO="aud"
-https://n0b.radiojar.com/s1mygd1frxquv?rj-ttl=5&rj-tok=AAABd-QWNk8AtBcjbHszsj2_Ww&DIST=TuneIn&TGT=TuneIn&maxServers=2&gdpr=0&partnertok=eyJhbGciOiJIUzI1NiIsImtpZCI6InR1bmVpbiIsInR5cCI6IkpXVCJ9.eyJ0cnVzdGVkX3BhcnRuZXIiOnRydWUsImlhdCI6MTc5NzExNjk2NywiaXNzIjoidGlzcnYifQ.jx3wCpO56y5xYkGV6UPkkDWq3IOfRuQr1IA8oowkoUI

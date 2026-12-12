@@ -1,4 +1,0 @@
-#EXTM3U
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="ps_radio_ajyal",DEFAULT=YES,AUTOSELECT=YES,URI="https://streamer.mada.ps:8208/ajyal"
-#EXT-X-STREAM-INF:AUDIO="aud"
-https://streamer.mada.ps:8208/ajyal

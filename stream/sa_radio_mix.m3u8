@@ -1,4 +1,0 @@
-#EXTM3U
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="sa_radio_mix",DEFAULT=YES,AUTOSELECT=YES,URI="https://s1.voscast.com:11377/live.mp3"
-#EXT-X-STREAM-INF:AUDIO="aud"
-https://s1.voscast.com:11377/live.mp3
