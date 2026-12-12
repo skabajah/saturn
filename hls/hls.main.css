@@ -137,8 +137,8 @@ html, body {
  { 
     width: 100vw;
     height: 100vh; 
-    background-size: 10vw; 
-    mask: conic-gradient(#000 25%, #0000 0 50%, #000 0 75%, #0000 0) 0 0 / 10vw 10vw;
+    background-size: 16vw; 
+    mask: conic-gradient(#000 25%, #0000 0 50%, #000 0 75%, #0000 0) 0 0 / 16vw 9vw;
  }
 
 
