@@ -23,6 +23,9 @@ let hls = null;                  // active Hls instance
 // --- Elements ---
 const player = document.getElementById('videoPlayer');
 const menuBar = document.getElementById('menuBar');
+const radioCover = document.createElement('div');
+radioCover.id = 'radioCover';
+document.getElementById('videoWrapper').appendChild(radioCover);
 
 // --- Config ---
 const MAX_HEIGHT = 720;   // max resolution
@@ -86,12 +89,21 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
 // ──────────────────────────────────────────────────────────
 
 // channel poster 
-function getPosterForChannel(ch) {
+function applyPosterForChannel(ch) {
   const match = ch.name.match(/^(\d+)\)/);
-  if (!match) return '';
-  const num = parseInt(match[1], 10);
-  if (num < 80 || num > 89) return '';
-  return ch.logo || '';
+  let poster = '';
+  if (match) {
+    const num = parseInt(match[1], 10);
+    if (num >= 80 && num <= 89) poster = ch.logo || '';
+  }
+
+  if (poster) {
+    radioCover.style.backgroundImage = `url("${poster}")`;
+    radioCover.classList.add('visible');
+  } else {
+    radioCover.classList.remove('visible');
+    radioCover.style.backgroundImage = '';
+  }
 }
 
 
@@ -126,7 +138,7 @@ function playCurrentChannel() {
   localStorage.setItem('saturn_last_channel_index', String(currentIndex));
 
   clearLast();          // now also detaches listeners
-  player.poster = getPosterForChannel(ch) || '';
+  applyPosterForChannel(ch);
   isLoading = true;
 
   const url = ch.url;
