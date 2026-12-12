@@ -133,12 +133,11 @@ html, body {
 }
 
 /*radio cover */
-
 #radioCover 
  { 
     width: 100vw;
     height: 100vh; 
-    border:  solid 5px limegreen;
+    background-size: contain; 
  }
 
 
