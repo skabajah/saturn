@@ -136,8 +136,9 @@ html, body {
 
 #radioCover 
  { 
-  display: flex;
-  width: 80vw;
+    height: 100vh;
+    object-fit: contain;
+    background: no-repeat;
  }
 
 
