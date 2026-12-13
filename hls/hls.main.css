@@ -178,6 +178,7 @@ html, body {
   height: auto;
   object-fit: contain;
   opacity: 60%;
+  transform: rotate(45deg);
 }
 /* =========================
    Menu bar (bottom) + slide
