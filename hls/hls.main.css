@@ -160,7 +160,7 @@ html, body {
   opacity: 0.6;
 
   /*mask*/
-  background-size: 10vw 6vw;
+  background-size: 10vw auto;
   mask-image: conic-gradient(#000 0 25%, transparent 0 50%, #000 0 75%, transparent 0);
   mask-size: 20vw 12vw;            
   mask-position: 0 0;
