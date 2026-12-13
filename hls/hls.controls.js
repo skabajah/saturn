@@ -9,7 +9,7 @@
 // skabajah
 // created 2026-02-28
 // last update 2026-12-13
-// v15
+// v16
 // -------------------------
 
 // --- State ---
@@ -42,6 +42,10 @@ const LOADING_FALLBACK_MS = 15000;
 
 function isM3U8(url) {
   return /\.m3u8(\?|#|$)/i.test(url || '');
+}
+
+function isPlaylistFile(url) {
+  return /\.m3u8?(\?|#|$)/i.test(url || '');
 }
 
 function safeUrl(raw) {
@@ -203,7 +207,6 @@ function applyPosterForChannel(ch) {
   cover.appendChild(black);
   cover.appendChild(grid);
 
-  // Insert before menu bar if possible, else append.
   if (menuBar && menuBar.parentNode === app) {
     app.insertBefore(cover, menuBar);
   } else {
@@ -290,29 +293,58 @@ function changeChannel(delta) {
 }
 
 // ══════════════════════════════════════════════════════════
-// Radio stream resolution + audio playback
+// Radio stream resolution — SNIFF CONTENT, not extension
+// Returns { url, isHls }
 // ══════════════════════════════════════════════════════════
-
-// If the URL is a .m3u/.m3u8 wrapper, pull out the first non-comment line
-// and resolve it relative to the playlist URL (handles relative variants).
 async function resolveRadioUrl(ch) {
   let streamUrl = (ch.url || '').trim();
   if (!streamUrl) throw new Error('empty url');
-  if (!/\.m3u8?(\?|#|$)/i.test(streamUrl)) return streamUrl;
 
-  const res = await fetch(streamUrl);
-  if (!res.ok) throw new Error(`playlist HTTP ${res.status}`);
-  const text = await res.text();
+  // Path 1: explicit playlist file → fetch and parse it.
+  if (isPlaylistFile(streamUrl)) {
+    const res = await fetch(streamUrl, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`playlist HTTP ${res.status}`);
+    const text = await res.text();
 
-  const first = text
-    .split('\n')
-    .map(l => l.trim())
-    .find(l => l && !l.startsWith('#'));
+    const first = text
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .find(l => l && !l.startsWith('#'));
 
-  if (!first) throw new Error('no URL in playlist');
-  return new URL(first, streamUrl).href;
+    if (!first) throw new Error('no URL in playlist');
+
+    const resolved = new URL(first, streamUrl).href;
+    const isHls =
+      /#EXTM3U/i.test(text) ||
+      /#EXT-X-/i.test(text) ||
+      isM3U8(resolved);
+
+    return { url: resolved, isHls };
+  }
+
+  // Path 2: extensionless / unknown → probe headers + (maybe) body.
+  // Radio streams are very often served from extensionless URLs.
+  try {
+    const res = await fetch(streamUrl, { method: 'GET', cache: 'no-cache' });
+
+    // If server says it's a playlist, read the body and confirm.
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('mpegurl') || ct.includes('vnd.apple') || ct.includes('m3u8')) {
+      const text = await res.text();
+      return { url: streamUrl, isHls: /#EXTM3U/i.test(text) || /#EXT-X-/i.test(text) };
+    }
+
+    // Otherwise assume audio. Don't consume the body — the <audio> element
+    // needs it (and for live streams it's unbounded).
+    return { url: streamUrl, isHls: false };
+  } catch {
+    return { url: streamUrl, isHls: false };
+  }
 }
 
+// ══════════════════════════════════════════════════════════
+// Audio playback (plain radio streams)
+// ══════════════════════════════════════════════════════════
 function playAudioStream(streamUrl, myIndex) {
   const ap = createRadioPlayer();
   ap.src = streamUrl;
@@ -326,14 +358,19 @@ function playAudioStream(streamUrl, myIndex) {
 
   ap.onerror = () => {
     if (currentIndex !== myIndex) return;
-    console.error('Radio stream error:', ap.error);
+    console.error('Radio stream error:', {
+      url: ap.currentSrc || ap.src,
+      code: ap.error?.code,
+      message: ap.error?.message
+    });
     endLoading();
     showMenu();
     destroyRadioPlayer();
   };
 
-  ap.play().catch(() => {
+  ap.play().catch((err) => {
     if (currentIndex !== myIndex) return;
+    console.warn('Radio play() rejected:', err);
     endLoading();
     showMenu();
   });
@@ -407,16 +444,16 @@ function playCurrentChannel() {
 
   if (isRadioChannel(ch)) {
     resolveRadioUrl(ch)
-      .then(streamUrl => {
+      .then(({ url, isHls }) => {
         if (currentIndex !== myIndex) return;
 
-        if (isM3U8(streamUrl)) {
-          // HLS radio → play through <video>, drop the cover so it's visible
+        if (isHls) {
+          // HLS radio → play through <video>, drop cover so video shows
           clearRadioCover();
-          playVideo({ ...ch, url: streamUrl }, myIndex);
+          playVideo({ ...ch, url }, myIndex);
         } else {
           // Plain audio stream → keep cover, play through <audio>
-          playAudioStream(streamUrl, myIndex);
+          playAudioStream(url, myIndex);
         }
       })
       .catch(err => {
@@ -483,7 +520,7 @@ function ensureMenuVisible() {
 // Keyboard / Remote
 // ══════════════════════════════════════════════════════════
 document.addEventListener('keydown', e => {
-  // F5 removed from handled list so browser refresh still works.
+  // F5 intentionally excluded so browser refresh still works.
   const handled = [
     'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
     'Enter', ' ', 'Escape', 'Backspace',
@@ -649,10 +686,11 @@ function buildMenuBar() {
 
       const frameEl = document.createElement('div');
       frameEl.className = 'frame';
-      if (ch.logo) {
-        frameEl.style.setProperty('--logo', `url(${safeUrl(ch.logo)})`);
+      const logo = safeUrl(ch.logo);
+      if (logo) {
+        frameEl.style.setProperty('--logo', `url(${logo})`);
         const img = document.createElement('img');
-        img.src = safeUrl(ch.logo);
+        img.src = logo;
         img.alt = '';
         img.loading = 'lazy';
         img.decoding = 'async';
