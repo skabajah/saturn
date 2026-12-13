@@ -4,11 +4,11 @@
  * modification, or distribution is strictly prohibited.
  */
 
- // -------------------------
+// -------------------------
 // Project Saturn
 // skabajah
-// 2026-02-28
-// light
+// created 2026-02-28
+// last update 2026-12-13
 // -------------------------
 
 // --- State ---
@@ -19,6 +19,7 @@ let isMenuVisible = true;
 let menuTimer;
 let isLoading = false;
 let hls = null;                  // active Hls instance
+let audioPlayer = null;          // active radio <audio> element
 
 // --- Elements ---
 const app = document.getElementById('app');
@@ -26,10 +27,41 @@ const player = document.getElementById('videoPlayer');
 const menuBar = document.getElementById('menuBar');
 const wrapper = document.getElementById('videoWrapper');
 
-
 // --- Config ---
 const MAX_HEIGHT = 720;   // max resolution
 const MIN_HEIGHT = 720;
+
+// --- Radio player lifecycle ---
+function createRadioPlayer() {
+  if (audioPlayer) return audioPlayer;
+  audioPlayer = document.createElement('audio');
+  audioPlayer.preload = 'none';
+  audioPlayer.style.display = 'none';
+  document.body.appendChild(audioPlayer);
+  return audioPlayer;
+}
+
+function destroyRadioPlayer() {
+  if (!audioPlayer) return;
+  audioPlayer.oncanplay = null;
+  audioPlayer.onerror = null;
+  audioPlayer.pause();
+  audioPlayer.removeAttribute('src');
+  audioPlayer.load();
+  audioPlayer.remove();
+  audioPlayer = null;
+}
+
+function stopRadio() {
+  destroyRadioPlayer();
+}
+
+// --- Shared radio predicate ---
+function isRadioChannel(ch) {
+  const m = (ch.name || '').match(/^\s*(\d+)\s*[\)\-\.:]?\s*/);
+  const n = m ? parseInt(m[1], 10) : NaN;
+  return Number.isFinite(n) && n >= 80 && n <= 89;
+}
 
 // --- Menu show/hide + timeout ---
 function showMenu() {
@@ -87,23 +119,19 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
   });
 }
 // ──────────────────────────────────────────────────────────
+
 // --- Radio cover (DOM only; styling lives in CSS) ---
 function clearRadioCover() {
   const existing = document.getElementById('radioCover');
   if (existing) existing.remove();
 }
 
-
 function applyPosterForChannel(ch) {
   clearRadioCover();
 
-  // Tolerant channel-number parse: "80) Foo", "80 - Foo", "80 Foo", "80"
-  const match = (ch.name || '').match(/^\s*(\d+)\s*[\)\-\.:]?\s*/);
-  const num = match ? parseInt(match[1], 10) : NaN;
-  const isRadio = Number.isFinite(num) && num >= 80 && num <= 89;
+  if (!isRadioChannel(ch)) return;
   const logo = (ch.logo || '').trim();
-
-  if (!isRadio || !logo) return;
+  if (!logo) return;
 
   const cover = document.createElement('div');
   cover.id = 'radioCover';
@@ -162,12 +190,12 @@ function applyPosterForChannel(ch) {
   return cover;
 }
 
-
 // ──────────────────────────────────────────────────────────
 
 // --- Core ---
 function clearLast() {
-  clearRadioCover();          // ← add this line
+  clearRadioCover();
+  stopRadio();
 
   if (hls) {
     hls.off(Hls.Events.ERROR);
@@ -175,11 +203,13 @@ function clearLast() {
     hls.destroy();
     hls = null;
   }
+
   player.oncanplay = null;
   player.onerror = null;
   player.pause();
   player.removeAttribute('src');
   player.load();
+
   isLoading = false;
 }
 
@@ -190,19 +220,36 @@ function changeChannel(delta) {
   showMenu();
 }
 
+// --- Radio playback ---
+function playRadio(ch, myIndex) {
+  const ap = createRadioPlayer();
+  ap.src = ch.url;
 
-function playCurrentChannel() {
-  const ch = channels[currentIndex];
-  if (!ch) return;
+  ap.oncanplay = () => {
+    if (currentIndex !== myIndex) return;
+    isLoading = false;
+    showMenu();
+    resetMenuTimer();
+  };
 
-  localStorage.setItem('saturn_last_channel_index', String(currentIndex));
+  ap.onerror = () => {
+    if (currentIndex !== myIndex) return;
+    console.error('Radio stream error:', ap.error);
+    isLoading = false;
+    showMenu();
+    destroyRadioPlayer();
+  };
 
-  clearLast();          // now also detaches listeners
-  applyPosterForChannel(ch);
-  isLoading = true;
+  ap.play().catch(() => {
+    if (currentIndex !== myIndex) return;
+    isLoading = false;
+    showMenu();
+  });
+}
 
+// --- Video playback (hls.js) ---
+function playVideo(ch, myIndex) {
   const url = ch.url;
-  const myIndex = currentIndex;
 
   if (window.Hls && Hls.isSupported()) {
     const myHls = new Hls({ enableWorker: true, lowLatencyMode: true });
@@ -211,11 +258,9 @@ function playCurrentChannel() {
     myHls.loadSource(url);
     myHls.attachMedia(player);
 
-    myHls.on(Hls.Events.MANIFEST_PARSED, (e, data) => {
-
-      if (hls !== myHls) return;   
-      applyResolutionBounds(myHls, MIN_HEIGHT, MAX_HEIGHT); //cap 
-
+    myHls.on(Hls.Events.MANIFEST_PARSED, () => {
+      if (hls !== myHls) return;
+      applyResolutionBounds(myHls, MIN_HEIGHT, MAX_HEIGHT);
       player.play().catch(() => {});
     });
 
@@ -232,10 +277,30 @@ function playCurrentChannel() {
   }
 
   player.oncanplay = () => {
+    if (currentIndex !== myIndex) return;
     isLoading = false;
     showMenu();
     resetMenuTimer();
   };
+}
+
+function playCurrentChannel() {
+  const ch = channels[currentIndex];
+  if (!ch) return;
+
+  localStorage.setItem('saturn_last_channel_index', String(currentIndex));
+
+  clearLast();
+  applyPosterForChannel(ch);
+  isLoading = true;
+
+  const myIndex = currentIndex;
+
+  if (isRadioChannel(ch)) {
+    playRadio(ch, myIndex);
+  } else {
+    playVideo(ch, myIndex);
+  }
 
   setTimeout(() => {
     if (currentIndex === myIndex && isLoading) {
@@ -306,20 +371,17 @@ document.addEventListener('keydown', e => {
   switch (e.key) {
     case 'ArrowLeft':
     case 'PageUp':          // clicker "previous"
-
       if (!ensureMenuVisible()) break;
       changeChannel(-1);
       break;
 
     case 'ArrowRight':
     case 'PageDown':        // clicker "next"
-
       if (!ensureMenuVisible()) break;
       changeChannel(1);
       break;
 
     case 'ArrowUp':
-      // showMenu();
       toggleFullscreen();
       break;
 
@@ -490,9 +552,8 @@ window.addEventListener('beforeunload', () => {
   if (hls) hls.destroy();
   player.pause();
   player.currentTime = 0;
+  destroyRadioPlayer();
 });
-
- 
 
 // --- Init ---
 loadM3U();
