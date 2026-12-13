@@ -133,6 +133,7 @@ html, body {
 }
 
 /*radio cover */
+/*
 #radioCover 
  { 
     width: 100vw;
@@ -141,6 +142,31 @@ html, body {
     background-size: 16vw; 
     mask: conic-gradient(#000 25%, #0000 0 50%, #000 0 75%, #0000 0) 0 0 / 16vw 9vw;
  }
+*/
+ /* wrapper: full-screen overlay above video, below menu */
+#radioCover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 60;
+  pointer-events: none;
+}
+
+/* layer 1: solid black — hides video */
+#radioCover .rc-black {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
+
+/* layer 2: logo grid — temporary tint so we can SEE it exists */
+#radioCover .rc-grid {
+  position: absolute;
+  inset: 0;
+  background: red;        /* ← temp, just proves the layer is on top */
+  opacity: 0.25;          /* ← temp */
+}
 
 
 /* =========================
