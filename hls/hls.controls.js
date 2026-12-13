@@ -226,7 +226,6 @@ async function playRadio(ch, myIndex) {
 
   let streamUrl = (ch.url || '').trim();
 
-  // Resolve the wrapper file to its inner URL
   if (/\.m3u8/i.test(streamUrl)) {
     try {
       const res = await fetch(streamUrl);
@@ -235,7 +234,8 @@ async function playRadio(ch, myIndex) {
         .split('\n')
         .map(l => l.trim())
         .find(l => l && !l.startsWith('#'));
-      if (first) streamUrl = first;
+      if (!first) throw new Error('no URL in playlist');
+      streamUrl = first.trim();
     } catch (err) {
       console.error('Radio playlist resolve failed:', err);
       isLoading = false;
@@ -244,15 +244,11 @@ async function playRadio(ch, myIndex) {
     }
   }
 
-  streamUrl = streamUrl.trim();
-
-  // Hard rule: if the resolved URL is HLS → video tag + hls.js
   if (/\.m3u8/i.test(streamUrl)) {
     playVideo({ ...ch, url: streamUrl }, myIndex);
     return;
   }
 
-  // Otherwise → <audio>
   const ap = createRadioPlayer();
   ap.src = streamUrl;
 
