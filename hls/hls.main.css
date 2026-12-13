@@ -156,7 +156,6 @@ html, body {
   inset: 0;
   background-image: var(--poster);
   background-repeat: repeat;
-  background-position: center;
   background-color: #000;         
   opacity: 0.6;
 
