@@ -221,38 +221,43 @@ function changeChannel(delta) {
 }
 
 // --- Radio playback ---
+// --- Radio playback ---
 async function playRadio(ch, myIndex) {
   isLoading = true;
 
-  let streamUrl = ch.url;
+  let streamUrl = (ch.url || '').trim();
 
-  // Resolve the per-channel .m3u8 wrapper to its first real URL
-  if (/\.m3u8(\?|$)/i.test(ch.url)) {
+  // 1. If the channel URL looks like a playlist, fetch and resolve it.
+  if (/\.m3u8/i.test(streamUrl)) {
     try {
-      const res = await fetch(ch.url);
+      const res = await fetch(streamUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       const first = text
         .split('\n')
         .map(l => l.trim())
         .find(l => l && !l.startsWith('#'));
-      if (!first) throw new Error('no URL in playlist');
-      streamUrl = first;
+      if (first) streamUrl = first;
+      else throw new Error('no URL in playlist');
     } catch (err) {
-      console.error('Radio playlist resolve failed:', err);
+      console.error('Radio playlist resolve failed:', err, '— source:', ch.url);
       isLoading = false;
       showMenu();
       return;
     }
   }
 
-  // If the resolved stream is itself HLS → hand off to the video path
-  if (/\.m3u8(\?|$)/i.test(streamUrl)) {
-    console.log('Radio channel resolved to HLS, using hls.js:', streamUrl);
+  streamUrl = streamUrl.trim();
+  console.log('playRadio resolved URL:', streamUrl);
+
+  // 2. If the resolved URL is HLS → hand off to the video/hls.js path.
+  if (/\.m3u8/i.test(streamUrl)) {
+    console.log('Radio resolved to HLS, switching to video player:', streamUrl);
     playVideo({ ...ch, url: streamUrl }, myIndex);
     return;
   }
 
-  // Otherwise: native <audio>
+  // 3. Otherwise: native <audio> (MP3 / ICY / AAC direct stream).
   const ap = createRadioPlayer();
   ap.src = streamUrl;
 
@@ -265,14 +270,15 @@ async function playRadio(ch, myIndex) {
 
   ap.onerror = () => {
     if (currentIndex !== myIndex) return;
-    console.error('Radio stream error:', ap.error);
+    console.error('Radio stream error:', ap.error, '— src:', ap.src);
     isLoading = false;
     showMenu();
     destroyRadioPlayer();
   };
 
-  ap.play().catch(() => {
+  ap.play().catch((err) => {
     if (currentIndex !== myIndex) return;
+    console.warn('Radio autoplay blocked or failed:', err);
     isLoading = false;
     showMenu();
   });
