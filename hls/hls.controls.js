@@ -9,7 +9,7 @@
 // skabajah
 // created 2026-02-28
 // last update 2026-12-13
-// v16
+// v17
 // -------------------------
 
 // --- State ---
@@ -327,7 +327,6 @@ async function resolveRadioUrl(ch) {
   try {
     const res = await fetch(streamUrl, { method: 'GET', cache: 'no-cache' });
 
-    // If server says it's a playlist, read the body and confirm.
     const ct = (res.headers.get('content-type') || '').toLowerCase();
     if (ct.includes('mpegurl') || ct.includes('vnd.apple') || ct.includes('m3u8')) {
       const text = await res.text();
@@ -436,7 +435,7 @@ function playCurrentChannel() {
   } catch { /* storage may be disabled */ }
 
   clearLast();
-  applyPosterForChannel(ch);
+  applyPosterForChannel(ch);   // cover applied for ALL 80s channels
   beginLoading();
 
   const myIndex = currentIndex;
@@ -447,12 +446,14 @@ function playCurrentChannel() {
       .then(({ url, isHls }) => {
         if (currentIndex !== myIndex) return;
 
+        // Cover already applied above via applyPosterForChannel(ch).
+        // Keep it for ALL 80s channels — HLS or plain audio.
+        // Only the transport differs:
+        //   isHls  → <video> (hls.js); no <audio> tag is created
+        //   !isHls → <audio>; created lazily by createRadioPlayer()
         if (isHls) {
-          // HLS radio → play through <video>, drop cover so video shows
-          clearRadioCover();
           playVideo({ ...ch, url }, myIndex);
         } else {
-          // Plain audio stream → keep cover, play through <audio>
           playAudioStream(url, myIndex);
         }
       })
