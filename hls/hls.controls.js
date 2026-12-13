@@ -93,6 +93,7 @@ function clearRadioCover() {
   if (existing) existing.remove();
 }
 
+
 function applyPosterForChannel(ch) {
   clearRadioCover();
 
@@ -116,20 +117,38 @@ function applyPosterForChannel(ch) {
   const grid = document.createElement('div');
   grid.className = 'rc-grid';
 
-  // Calculate how many tiles are needed to cover the container
-  const rect = (menuBar && menuBar.parentNode === app ? app : document.body).getBoundingClientRect();
+  cover.appendChild(black);
+  cover.appendChild(grid);
+
+  // Insert into DOM first so gridTemplateColumns reflects actual rendered columns
+  if (menuBar && menuBar.parentNode === app) {
+    app.insertBefore(cover, menuBar);
+  } else {
+    app.appendChild(cover);
+  }
+
+  const rect = cover.getBoundingClientRect();
+  const trackSizes = getComputedStyle(grid)
+    .gridTemplateColumns
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const cols = Math.max(1, trackSizes.length);
   const tileSize = 132; // matches minmax(120px, 1fr) + 12px gap
-  const cols = Math.max(1, Math.ceil(rect.width / tileSize));
   const rows = Math.max(1, Math.ceil(rect.height / tileSize));
   const total = cols * rows;
 
   const frag = document.createDocumentFragment();
   for (let i = 0; i < total; i++) {
+    const row = Math.floor(i / cols);
+    const col = i % cols;
+
     const tile = document.createElement('div');
     tile.className = 'rc-tile';
 
-    // Odd index (0, 2, 4...) gets the logo; even index (1, 3, 5...) stays solid black
-    if (i % 2 === 0) {
+    // Even rows and odd rows alternate so every other row is the opposite
+    if ((row + col) % 2 === 0) {
       const img = document.createElement('img');
       img.src = logo;
       img.alt = '';
@@ -140,17 +159,9 @@ function applyPosterForChannel(ch) {
   }
   grid.appendChild(frag);
 
-  cover.appendChild(black);
-  cover.appendChild(grid);
-
-  if (menuBar && menuBar.parentNode === app) {
-    app.insertBefore(cover, menuBar);
-  } else {
-    app.appendChild(cover);
-  }
-
   return cover;
 }
+
 
 // ──────────────────────────────────────────────────────────
 
