@@ -221,9 +221,40 @@ function changeChannel(delta) {
 }
 
 // --- Radio playback ---
-function playRadio(ch, myIndex) {
+async function playRadio(ch, myIndex) {
+  isLoading = true;
+
+  let streamUrl = ch.url;
+
+  // Resolve the per-channel .m3u8 wrapper to its first real URL
+  if (/\.m3u8(\?|$)/i.test(ch.url)) {
+    try {
+      const res = await fetch(ch.url);
+      const text = await res.text();
+      const first = text
+        .split('\n')
+        .map(l => l.trim())
+        .find(l => l && !l.startsWith('#'));
+      if (!first) throw new Error('no URL in playlist');
+      streamUrl = first;
+    } catch (err) {
+      console.error('Radio playlist resolve failed:', err);
+      isLoading = false;
+      showMenu();
+      return;
+    }
+  }
+
+  // If the resolved stream is itself HLS → hand off to the video path
+  if (/\.m3u8(\?|$)/i.test(streamUrl)) {
+    console.log('Radio channel resolved to HLS, using hls.js:', streamUrl);
+    playVideo({ ...ch, url: streamUrl }, myIndex);
+    return;
+  }
+
+  // Otherwise: native <audio>
   const ap = createRadioPlayer();
-  ap.src = ch.url;
+  ap.src = streamUrl;
 
   ap.oncanplay = () => {
     if (currentIndex !== myIndex) return;
