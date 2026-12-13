@@ -1,4 +1,4 @@
 #EXTM3U
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="audio",DEFAULT=YES,AUTOSELECT=YES,URI="https://live.eu-north-1b.cf.dmcdn.net/sec2(H1a82mtW74xAGupR0ukTim9IehgJ8oldb-eZ9esbKCjOgh12Es2ZyODl-5VoOh7vK5q_m-BOcGDBFSj2GCUq72fRhXtHAxY2aQ4geOU7jMxyv4Enu3VyrYwhmv1hghQwvEDBVmDcgIWoYxud7Ta4cLkJKwamjhB-VYKHUMLCh8UXdogehAOCzbjD7bmv-WUZ)/dm/006/3/x9fjlhi/s/live-aac-128.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="audio",DEFAULT=YES,AUTOSELECT=YES,URI="https://live.eu-north-1b.cf.dmcdn.net/sec2(5HY_zIFeYVv6VNIrmbVYmyUC8wP4D8KAvULa_YQtco2pYLsMWw2AbJNxd8vX-fPu5eQj58eHQq8BC46qt2PYNKukmB_IsYzKJXIlV-eUPqIKfGvzBBbOx-aiysStlAjyvYy__AUrlxv5A26qMlWuuiSFalcdI9nkL7JY8ZeYdhjNp5vIGTbMrW_zM8t7g5XS)/dm/006/3/x9fjlhi/s/live-aac-128.m3u8"
 #EXT-X-STREAM-INF:AUDIO="aud"
-https://live.eu-north-1b.cf.dmcdn.net/sec2(H1a82mtW74xAGupR0ukTim9IehgJ8oldb-eZ9esbKCjOgh12Es2ZyODl-5VoOh7vK5q_m-BOcGDBFSj2GCUq72fRhXtHAxY2aQ4geOU7jMxyv4Enu3VyrYwhmv1hghQwvEDBVmDcgIWoYxud7Ta4cLkJKwamjhB-VYKHUMLCh8UXdogehAOCzbjD7bmv-WUZ)/dm/006/3/x9fjlhi/s/live-h264-480.m3u8
+https://live.eu-north-1b.cf.dmcdn.net/sec2(5HY_zIFeYVv6VNIrmbVYmyUC8wP4D8KAvULa_YQtco2pYLsMWw2AbJNxd8vX-fPu5eQj58eHQq8BC46qt2PYNKukmB_IsYzKJXIlV-eUPqIKfGvzBBbOx-aiysStlAjyvYy__AUrlxv5A26qMlWuuiSFalcdI9nkL7JY8ZeYdhjNp5vIGTbMrW_zM8t7g5XS)/dm/006/3/x9fjlhi/s/live-h264-480.m3u8
