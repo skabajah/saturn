@@ -87,37 +87,58 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
   });
 }
 // ──────────────────────────────────────────────────────────
-
-// channel poster 
-function applyPosterForChannel(ch) {
-
-  // Remove any existing radio cover first (always)
-  let radioCover = document.getElementById('radioCover');
-  if (radioCover) {
-    radioCover.remove();
-    radioCover = null;
-  }
-
-  const match = ch.name.match(/^(\d+)\)/);
-  let poster = '';
-  if (match) {
-    const num = parseInt(match[1], 10);
-    if (num >= 80 && num <= 89) poster = ch.logo || '';
-  }
-
-  // Only build the div when we actually have a poster (80s range)
-  if (!poster) return;
-
-  radioCover = document.createElement('div');
-  radioCover.id = 'radioCover';
-  radioCover.style.backgroundImage = `url("${poster}")`;
-  radioCover.classList.add('visible');
-  app.appendChild(radioCover);
+// --- Radio cover (DOM only; styling lives in CSS) ---
+function clearRadioCover() {
+  const existing = document.getElementById('radioCover');
+  if (existing) existing.remove();
 }
 
+function applyPosterForChannel(ch) {
+  clearRadioCover();
+
+  // Tolerant channel-number parse: "80) Foo", "80 - Foo", "80 Foo", "80"
+  const match = (ch.name || '').match(/^\s*(\d+)\s*[\)\-\.:]?\s*/);
+  const num = match ? parseInt(match[1], 10) : NaN;
+  const isRadio = Number.isFinite(num) && num >= 80 && num <= 89;
+  const logo = (ch.logo || '').trim();
+
+  if (!isRadio || !logo) return;
+
+  // Wrapper: full-screen overlay. CSS handles appearance.
+  const cover = document.createElement('div');
+  cover.id = 'radioCover';
+  cover.setAttribute('aria-hidden', 'true');
+
+  // Expose the logo to CSS
+  cover.style.setProperty('--poster', `url("${logo.replace(/"/g, '\\"')}")`);
+
+  // Layer 1: solid black backdrop (hides any video stream behind it)
+  const black = document.createElement('div');
+  black.className = 'rc-black';
+
+  // Layer 2: repeating logo grid (CSS draws it)
+  const grid = document.createElement('div');
+  grid.className = 'rc-grid';
+
+  cover.appendChild(black);
+  cover.appendChild(grid);
+
+  // Insert BEFORE menuBar so DOM order matches layer plan
+  if (menuBar && menuBar.parentNode === app) {
+    app.insertBefore(cover, menuBar);
+  } else {
+    app.appendChild(cover);
+  }
+
+  return cover;
+}
+
+// ──────────────────────────────────────────────────────────
 
 // --- Core ---
 function clearLast() {
+  clearRadioCover();          // ← add this line
+
   if (hls) {
     hls.off(Hls.Events.ERROR);
     hls.off(Hls.Events.MANIFEST_PARSED);
