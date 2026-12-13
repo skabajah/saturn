@@ -133,17 +133,6 @@ html, body {
 }
 
 /*radio cover */
-/*
-#radioCover 
- { 
-    width: 100vw;
-    height: 100vh; 
-    opacity: 60%;
-    background-size: 16vw; 
-    mask: conic-gradient(#000 25%, #0000 0 50%, #000 0 75%, #0000 0) 0 0 / 16vw 9vw;
- }
-*/
- /* wrapper: full-screen overlay above video, below menu */
 #radioCover {
   position: absolute;
   inset: 0;
@@ -164,8 +153,11 @@ html, body {
 #radioCover .rc-grid {
   position: absolute;
   inset: 0;
-  background: red;        /* ← temp, just proves the layer is on top */
-  opacity: 0.25;          /* ← temp */
+  background-image: var(--poster);
+  background-repeat: repeat;
+  background-position: center;
+  background-size: 16vw auto;   /* square cells = checker */
+  opacity: 0.6;
 }
 
 
