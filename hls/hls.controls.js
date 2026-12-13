@@ -1,6 +1,6 @@
 /*
  * Copyright (c) 2026 Shadi Kabajah. All Rights Reserved.
- * This code is proprietary and confidential. Unauthorized copying, 
+ * This code is proprietary and confidential. Unauthorized copying,
  * modification, or distribution is strictly prohibited.
  */
 
@@ -9,6 +9,7 @@
 // skabajah
 // created 2026-02-28
 // last update 2026-12-13
+// v15
 // -------------------------
 
 // --- State ---
@@ -17,8 +18,10 @@ let currentIndex = 0;
 let lastIndex = 0;               // for wrap detection
 let isMenuVisible = true;
 let menuTimer;
+let loadingFallbackTimer = null; // 15s safety timer
 let isLoading = false;
 let hls = null;                  // active Hls instance
+let hlsLevelHandler = null;      // tracked LEVEL_SWITCHED handler
 let audioPlayer = null;          // active radio <audio> element
 
 // --- Elements ---
@@ -28,8 +31,28 @@ const menuBar = document.getElementById('menuBar');
 const wrapper = document.getElementById('videoWrapper');
 
 // --- Config ---
-const MAX_HEIGHT = 720;   // max resolution
+const MAX_HEIGHT = 720;
 const MIN_HEIGHT = 720;
+const M3U_URL = 'https://gist.githubusercontent.com/skabajah/ac96fc383152824c0d1951aab3f4ad0a/raw/saturn.m3u8';
+const LOADING_FALLBACK_MS = 15000;
+
+// ══════════════════════════════════════════════════════════
+// Helpers
+// ══════════════════════════════════════════════════════════
+
+function isM3U8(url) {
+  return /\.m3u8(\?|#|$)/i.test(url || '');
+}
+
+function safeUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  try {
+    return new URL(s, location.href).href;
+  } catch {
+    return '';
+  }
+}
 
 // --- Radio player lifecycle ---
 function createRadioPlayer() {
@@ -45,10 +68,14 @@ function destroyRadioPlayer() {
   if (!audioPlayer) return;
   audioPlayer.oncanplay = null;
   audioPlayer.onerror = null;
-  audioPlayer.pause();
-  audioPlayer.removeAttribute('src');
-  audioPlayer.load();
-  audioPlayer.remove();
+  audioPlayer.onplay = null;
+  audioPlayer.onpause = null;
+  try {
+    audioPlayer.pause();
+    audioPlayer.removeAttribute('src');
+    audioPlayer.load();
+    audioPlayer.remove();
+  } catch { /* no-op */ }
   audioPlayer = null;
 }
 
@@ -56,7 +83,7 @@ function stopRadio() {
   destroyRadioPlayer();
 }
 
-// --- Shared radio predicate ---
+// --- Shared radio predicate (80–89 by leading number) ---
 function isRadioChannel(ch) {
   const m = (ch.name || '').match(/^\s*(\d+)\s*[\)\-\.:]?\s*/);
   const n = m ? parseInt(m[1], 10) : NaN;
@@ -82,10 +109,34 @@ function resetMenuTimer() {
   menuTimer = setTimeout(() => hideMenu(), 3500);
 }
 
-// resolution bounds for multi-variant sources ───
+// --- Loading state helpers ---
+function beginLoading() {
+  isLoading = true;
+  clearTimeout(loadingFallbackTimer);
+}
+
+function endLoading() {
+  isLoading = false;
+  clearTimeout(loadingFallbackTimer);
+  loadingFallbackTimer = null;
+}
+
+function armLoadingFallback(myIndex) {
+  clearTimeout(loadingFallbackTimer);
+  loadingFallbackTimer = setTimeout(() => {
+    if (currentIndex === myIndex && isLoading) {
+      endLoading();
+      showMenu();
+    }
+  }, LOADING_FALLBACK_MS);
+}
+
+// ══════════════════════════════════════════════════════════
+// Resolution bounds for multi-variant HLS
+// ══════════════════════════════════════════════════════════
 function applyResolutionBounds(myHls, minHeight, maxHeight) {
   const levels = (myHls && myHls.levels) || [];
-  if (levels.length <= 1) return;   // nothing to cap
+  if (levels.length <= 1) return;
 
   // Ceiling: highest level with height <= maxHeight
   let capIndex = -1;
@@ -100,7 +151,7 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
   if (capIndex >= 0) myHls.autoLevelCapping = capIndex;
 
   // Floor: lowest level with height >= minHeight
-  if (!minHeight || minHeight <= 0) return;   // floor disabled
+  if (!minHeight || minHeight <= 0) return;
   let floorIndex = -1;
   let floorHeight = Infinity;
   for (let i = 0; i < levels.length; i++) {
@@ -110,17 +161,24 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
       floorIndex = i;
     }
   }
-  if (floorIndex < 0) return;   // no level >= minHeight; can't enforce
+  if (floorIndex < 0) return;
 
-  myHls.on(Hls.Events.LEVEL_SWITCHED, (e, data) => {
+  // Remove previous listener to avoid double-binding on re-entry
+  if (hlsLevelHandler) {
+    myHls.off(Hls.Events.LEVEL_SWITCHED, hlsLevelHandler);
+    hlsLevelHandler = null;
+  }
+  hlsLevelHandler = (e, data) => {
     if (data.level < floorIndex) {
       myHls.nextLevel = floorIndex;
     }
-  });
+  };
+  myHls.on(Hls.Events.LEVEL_SWITCHED, hlsLevelHandler);
 }
-// ──────────────────────────────────────────────────────────
 
-// --- Radio cover (DOM only; styling lives in CSS) ---
+// ══════════════════════════════════════════════════════════
+// Radio cover (DOM only; styling lives in CSS)
+// ══════════════════════════════════════════════════════════
 function clearRadioCover() {
   const existing = document.getElementById('radioCover');
   if (existing) existing.remove();
@@ -128,89 +186,100 @@ function clearRadioCover() {
 
 function applyPosterForChannel(ch) {
   clearRadioCover();
-
   if (!isRadioChannel(ch)) return;
-  const logo = (ch.logo || '').trim();
+  const logo = safeUrl(ch.logo);
   if (!logo) return;
 
   const cover = document.createElement('div');
   cover.id = 'radioCover';
   cover.setAttribute('aria-hidden', 'true');
 
-  // Layer 1: solid black backdrop (hides any video stream behind it)
   const black = document.createElement('div');
   black.className = 'rc-black';
 
-  // Layer 2: tile grid
   const grid = document.createElement('div');
   grid.className = 'rc-grid';
 
   cover.appendChild(black);
   cover.appendChild(grid);
 
-  // Insert into DOM first so gridTemplateColumns reflects actual rendered columns
+  // Insert before menu bar if possible, else append.
   if (menuBar && menuBar.parentNode === app) {
     app.insertBefore(cover, menuBar);
   } else {
     app.appendChild(cover);
   }
 
-  const rect = cover.getBoundingClientRect();
-  const trackSizes = getComputedStyle(grid)
-    .gridTemplateColumns
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  // Defer tile build until after layout so column count is accurate.
+  requestAnimationFrame(() => {
+    if (!document.body.contains(cover)) return;
 
-  const cols = Math.max(1, trackSizes.length);
-  const tileSize = 132; // matches minmax(120px, 1fr) + 12px gap
-  const rows = Math.max(1, Math.ceil(rect.height / tileSize));
-  const total = cols * rows;
+    const rect = cover.getBoundingClientRect();
+    if (rect.height <= 0) return;
 
-  const frag = document.createDocumentFragment();
-  for (let i = 0; i < total; i++) {
-    const row = Math.floor(i / cols);
-    const col = i % cols;
+    const trackSizes = getComputedStyle(grid)
+      .gridTemplateColumns
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean);
 
-    const tile = document.createElement('div');
-    tile.className = 'rc-tile';
+    const cols = Math.max(1, trackSizes.length);
+    const tileSize = 132; // matches CSS minmax(120px, 1fr) + 12px gap
+    const rows = Math.max(1, Math.ceil(rect.height / tileSize));
+    const total = cols * rows;
 
-    // Even rows and odd rows alternate so every other row is the opposite
-    if ((row + col) % 2 === 0) {
-      const img = document.createElement('img');
-      img.src = logo;
-      img.alt = '';
-      tile.appendChild(img);
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < total; i++) {
+      const row = Math.floor(i / cols);
+      const col = i % cols;
+
+      const tile = document.createElement('div');
+      tile.className = 'rc-tile';
+
+      if ((row + col) % 2 === 0) {
+        const img = document.createElement('img');
+        img.src = logo;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        tile.appendChild(img);
+      }
+      frag.appendChild(tile);
     }
-
-    frag.appendChild(tile);
-  }
-  grid.appendChild(frag);
+    grid.appendChild(frag);
+  });
 
   return cover;
 }
 
-// ──────────────────────────────────────────────────────────
-
-// --- Core ---
+// ══════════════════════════════════════════════════════════
+// Core teardown / channel change
+// ══════════════════════════════════════════════════════════
 function clearLast() {
   clearRadioCover();
   stopRadio();
+  endLoading();
 
   if (hls) {
-    hls.off(Hls.Events.ERROR);
-    hls.off(Hls.Events.MANIFEST_PARSED);
-    hls.destroy();
+    try {
+      hls.off(Hls.Events.ERROR);
+      hls.off(Hls.Events.MANIFEST_PARSED);
+      if (hlsLevelHandler) {
+        hls.off(Hls.Events.LEVEL_SWITCHED, hlsLevelHandler);
+        hlsLevelHandler = null;
+      }
+      hls.destroy();
+    } catch { /* no-op */ }
     hls = null;
   }
 
   player.oncanplay = null;
   player.onerror = null;
-  player.pause();
-  player.removeAttribute('src');
-  player.load();
-
-  isLoading = false;
+  try {
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+  } catch { /* no-op */ }
 }
 
 function changeChannel(delta) {
@@ -220,41 +289,37 @@ function changeChannel(delta) {
   showMenu();
 }
 
-// --- Radio playback ---
-async function playRadio(ch, myIndex) {
-  isLoading = true;
+// ══════════════════════════════════════════════════════════
+// Radio stream resolution + audio playback
+// ══════════════════════════════════════════════════════════
 
+// If the URL is a .m3u/.m3u8 wrapper, pull out the first non-comment line
+// and resolve it relative to the playlist URL (handles relative variants).
+async function resolveRadioUrl(ch) {
   let streamUrl = (ch.url || '').trim();
+  if (!streamUrl) throw new Error('empty url');
+  if (!/\.m3u8?(\?|#|$)/i.test(streamUrl)) return streamUrl;
 
-  if (/\.m3u8/i.test(streamUrl)) {
-    try {
-      const res = await fetch(streamUrl);
-      const text = await res.text();
-      const first = text
-        .split('\n')
-        .map(l => l.trim())
-        .find(l => l && !l.startsWith('#'));
-      if (!first) throw new Error('no URL in playlist');
-      streamUrl = first.trim();
-    } catch (err) {
-      console.error('Radio playlist resolve failed:', err);
-      isLoading = false;
-      showMenu();
-      return;
-    }
-  }
+  const res = await fetch(streamUrl);
+  if (!res.ok) throw new Error(`playlist HTTP ${res.status}`);
+  const text = await res.text();
 
-  if (/\.m3u8/i.test(streamUrl)) {
-    playVideo({ ...ch, url: streamUrl }, myIndex);
-    return;
-  }
+  const first = text
+    .split('\n')
+    .map(l => l.trim())
+    .find(l => l && !l.startsWith('#'));
 
+  if (!first) throw new Error('no URL in playlist');
+  return new URL(first, streamUrl).href;
+}
+
+function playAudioStream(streamUrl, myIndex) {
   const ap = createRadioPlayer();
   ap.src = streamUrl;
 
   ap.oncanplay = () => {
     if (currentIndex !== myIndex) return;
-    isLoading = false;
+    endLoading();
     showMenu();
     resetMenuTimer();
   };
@@ -262,113 +327,114 @@ async function playRadio(ch, myIndex) {
   ap.onerror = () => {
     if (currentIndex !== myIndex) return;
     console.error('Radio stream error:', ap.error);
-    isLoading = false;
+    endLoading();
     showMenu();
     destroyRadioPlayer();
   };
 
   ap.play().catch(() => {
     if (currentIndex !== myIndex) return;
-    isLoading = false;
+    endLoading();
     showMenu();
   });
 }
 
-async function resolveRadioUrl(ch) {
-  let streamUrl = (ch.url || '').trim();
-  if (!/\.m3u8/i.test(streamUrl)) return streamUrl;
-
-  const res = await fetch(streamUrl);
-  const text = await res.text();
-  const first = text
-    .split('\n')
-    .map(l => l.trim())
-    .find(l => l && !l.startsWith('#'));
-  if (!first) throw new Error('no URL in playlist');
-  return first.trim();
-}
-
-// --- Video playback (hls.js) ---
+// ══════════════════════════════════════════════════════════
+// Video playback (hls.js)
+// ══════════════════════════════════════════════════════════
 function playVideo(ch, myIndex) {
   const url = ch.url;
+  if (!url) {
+    endLoading();
+    showMenu();
+    return;
+  }
 
   if (window.Hls && Hls.isSupported()) {
     const myHls = new Hls({ enableWorker: true, lowLatencyMode: true });
     hls = myHls;
 
-    myHls.loadSource(url);
-    myHls.attachMedia(player);
-
     myHls.on(Hls.Events.MANIFEST_PARSED, () => {
-      if (hls !== myHls) return;
+      if (hls !== myHls || currentIndex !== myIndex) return;
       applyResolutionBounds(myHls, MIN_HEIGHT, MAX_HEIGHT);
       player.play().catch(() => {});
     });
 
     myHls.on(Hls.Events.ERROR, (event, data) => {
       if (!data.fatal) return;
-      if (hls !== myHls) return;
-      console.error("HLS FAILED:", data);
-      isLoading = false;
+      if (hls !== myHls || currentIndex !== myIndex) return;
+      console.error('HLS FAILED:', data);
+      endLoading();
       showMenu();
     });
+
+    myHls.loadSource(url);
+    myHls.attachMedia(player);
   } else {
     player.src = url;
-    player.play().catch(() => {});
+    player.play().catch(() => {
+      if (currentIndex !== myIndex) return;
+      endLoading();
+      showMenu();
+    });
   }
 
   player.oncanplay = () => {
     if (currentIndex !== myIndex) return;
-    isLoading = false;
+    endLoading();
     showMenu();
     resetMenuTimer();
   };
 }
 
+// ══════════════════════════════════════════════════════════
+// Main dispatch
+// ══════════════════════════════════════════════════════════
 function playCurrentChannel() {
   const ch = channels[currentIndex];
   if (!ch) return;
 
-  localStorage.setItem('saturn_last_channel_index', String(currentIndex));
+  try {
+    localStorage.setItem('saturn_last_channel_index', String(currentIndex));
+  } catch { /* storage may be disabled */ }
 
   clearLast();
-  applyPosterForChannel(ch);   // <-- cover still driven by isRadioChannel(ch)
-  isLoading = true;
+  applyPosterForChannel(ch);
+  beginLoading();
 
   const myIndex = currentIndex;
+  armLoadingFallback(myIndex);
 
   if (isRadioChannel(ch)) {
-    // Radio channel: resolve any .m3u8 wrapper, then choose player by result
     resolveRadioUrl(ch)
       .then(streamUrl => {
         if (currentIndex !== myIndex) return;
-        if (/\.m3u8/i.test(streamUrl)) {
-          playVideo({ ...ch, url: streamUrl }, myIndex);   // HLS in <video>
+
+        if (isM3U8(streamUrl)) {
+          // HLS radio → play through <video>, drop the cover so it's visible
+          clearRadioCover();
+          playVideo({ ...ch, url: streamUrl }, myIndex);
         } else {
-          playAudioStream(streamUrl, myIndex);             // <audio>
+          // Plain audio stream → keep cover, play through <audio>
+          playAudioStream(streamUrl, myIndex);
         }
       })
       .catch(err => {
+        if (currentIndex !== myIndex) return;
         console.error('Radio playlist resolve failed:', err);
-        isLoading = false;
+        endLoading();
         showMenu();
       });
   } else {
     playVideo(ch, myIndex);
   }
 
-  setTimeout(() => {
-    if (currentIndex === myIndex && isLoading) {
-      isLoading = false;
-      showMenu();
-    }
-  }, 15000);
-
   highlightChannel();
 }
 
-
-// --- Highlight and scroll ---
+// ══════════════════════════════════════════════════════════
+// Highlight & scroll
+// ══════════════════════════════════════════════════════════
 function highlightChannel() {
   const items = Array.from(menuBar.querySelectorAll('.channel'));
   items.forEach((el, i) => el.classList.toggle('active', i === currentIndex));
@@ -376,17 +442,15 @@ function highlightChannel() {
   const active = items[currentIndex];
   if (!active) return;
 
-  // Detect wrap‑around
-  const wrapped = (lastIndex === items.length - 1 && currentIndex === 0) ||
-                  (lastIndex === 0 && currentIndex === items.length - 1);
+  const wrapped =
+    (lastIndex === items.length - 1 && currentIndex === 0) ||
+    (lastIndex === 0 && currentIndex === items.length - 1);
   lastIndex = currentIndex;
 
   if (wrapped) {
-    // Temporarily disable smooth scrolling
     const originalBehavior = menuBar.style.scrollBehavior;
     menuBar.style.scrollBehavior = 'auto';
 
-    // Jump instantly to centered position
     const menuBarWidth = menuBar.offsetWidth;
     const activeOffsetLeft = active.offsetLeft;
     const activeWidth = active.offsetWidth;
@@ -394,14 +458,11 @@ function highlightChannel() {
     targetScroll = Math.max(0, Math.min(targetScroll, menuBar.scrollWidth - menuBarWidth));
     menuBar.scrollLeft = targetScroll;
 
-    // Restore original scroll behavior
     menuBar.style.scrollBehavior = originalBehavior;
 
-    // Pulse animation to indicate loop
     menuBar.classList.add('wrap-pulse');
     setTimeout(() => menuBar.classList.remove('wrap-pulse'), 300);
   } else {
-    // Normal smooth scroll
     active.scrollIntoView({
       behavior: 'smooth',
       inline: 'center',
@@ -410,7 +471,6 @@ function highlightChannel() {
   }
 }
 
-// Helper to show menu if hidden, returns true if it was already visible
 function ensureMenuVisible() {
   if (!isMenuVisible) {
     showMenu();
@@ -419,20 +479,27 @@ function ensureMenuVisible() {
   return true;
 }
 
-// --- Keyboard / Remote ---
+// ══════════════════════════════════════════════════════════
+// Keyboard / Remote
+// ══════════════════════════════════════════════════════════
 document.addEventListener('keydown', e => {
-  const handled = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', ' ', 'Escape', 'Backspace', 'f', 'F', 'F5', 'PageUp', 'PageDown'];
+  // F5 removed from handled list so browser refresh still works.
+  const handled = [
+    'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+    'Enter', ' ', 'Escape', 'Backspace',
+    'f', 'F', 'PageUp', 'PageDown'
+  ];
   if (handled.includes(e.key)) e.preventDefault();
 
   switch (e.key) {
     case 'ArrowLeft':
-    case 'PageUp':          // clicker "previous"
+    case 'PageUp':
       if (!ensureMenuVisible()) break;
       changeChannel(-1);
       break;
 
     case 'ArrowRight':
-    case 'PageDown':        // clicker "next"
+    case 'PageDown':
       if (!ensureMenuVisible()) break;
       changeChannel(1);
       break;
@@ -458,16 +525,16 @@ document.addEventListener('keydown', e => {
 
     case 'f':
     case 'F':
-    case 'F5':
       if (document.documentElement.requestFullscreen) toggleFullscreen();
       break;
   }
 });
 
-// --- Click on channel ---
+// ══════════════════════════════════════════════════════════
+// Click / Touch
+// ══════════════════════════════════════════════════════════
 document.addEventListener('click', e => {
   showMenu();
-
   const chEl = e.target.closest('.channel');
   if (!chEl) return;
 
@@ -479,7 +546,6 @@ document.addEventListener('click', e => {
   }
 });
 
-// --- Touch swipe ---
 let startX = 0, startY = 0;
 
 document.addEventListener('touchstart', e => {
@@ -489,43 +555,52 @@ document.addEventListener('touchstart', e => {
 
 document.addEventListener('touchend', e => {
   showMenu();
-
   const dx = e.changedTouches[0].clientX - startX;
   const dy = e.changedTouches[0].clientY - startY;
 
   if (Math.abs(dx) > Math.abs(dy)) {
-    if (dx > 50) changeChannel(-1);        // right swipe = previous
-    else if (dx < -50) changeChannel(1);   // left swipe = next
+    if (dx > 50) changeChannel(-1);
+    else if (dx < -50) changeChannel(1);
   }
 }, { passive: true });
 
-// --- M3U loading with basic error handling ---
+// ══════════════════════════════════════════════════════════
+// M3U loading
+// ══════════════════════════════════════════════════════════
 async function loadM3U() {
+  channels = [];
+
   try {
-    const res = await fetch('https://gist.githubusercontent.com/skabajah/ac96fc383152824c0d1951aab3f4ad0a/raw/saturn.m3u8');
+    const res = await fetch(M3U_URL, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
-    const lines = text.split('\n');
+    const lines = text.split(/\r?\n/);
 
     for (let i = 0; i < lines.length; i++) {
-      if (!lines[i].startsWith('#EXTINF')) continue;
+      const line = lines[i];
+      if (!line.startsWith('#EXTINF')) continue;
 
-      const logo  = lines[i].match(/tvg-logo="([^"]+)"/)?.[1] || '';
-      const group = lines[i].match(/group-title="([^"]+)"/)?.[1] || '';
-      const name  = lines[i].split(',')[1]?.trim() || 'Unknown';
-      const url   = lines[i + 1]?.trim();
+      const logo = line.match(/tvg-logo="([^"]*)"/)?.[1] || '';
+      const group = line.match(/group-title="([^"]*)"/)?.[1] || '';
+      const name = line.split(',').slice(1).join(',').trim() || 'Unknown';
+      const url = (lines[i + 1] || '').trim();
 
-      if (url?.startsWith('http')) {
+      if (/^https?:\/\//i.test(url)) {
         channels.push({ name, logo, group, url });
+        i++; // skip the URL line
       }
     }
   } catch (err) {
     console.error('Failed to load M3U:', err);
   }
-  
+
   const saved = Number(localStorage.getItem('saturn_last_channel_index'));
   if (Number.isInteger(saved) && saved >= 0 && saved < channels.length) {
     currentIndex = saved;
     lastIndex = saved;
+  } else {
+    currentIndex = 0;
+    lastIndex = 0;
   }
 
   buildMenuBar();
@@ -534,7 +609,9 @@ async function loadM3U() {
   showMenu();
 }
 
-// --- Menu builder (GROUP BOXES) ---
+// ══════════════════════════════════════════════════════════
+// Menu builder (group boxes) — no innerHTML injection of user data
+// ══════════════════════════════════════════════════════════
 function buildMenuBar() {
   menuBar.innerHTML = '';
 
@@ -544,6 +621,8 @@ function buildMenuBar() {
     if (!groups.has(g)) groups.set(g, []);
     groups.get(g).push({ ch, idx });
   });
+
+  const frag = document.createDocumentFragment();
 
   for (const [groupName, list] of groups.entries()) {
     const box = document.createElement('div');
@@ -560,42 +639,58 @@ function buildMenuBar() {
       const div = document.createElement('div');
       div.className = 'channel';
 
-      if (ch.logo) {
-        div.style.setProperty('--logo', `url(${ch.logo})`);
-      }
-      
-      const match = ch.name.match(/^(\d+)\)\s*(.*)/);
+      const match = (ch.name || '').match(/^(\d+)\)\s*(.*)/);
       const num = match ? match[1] : '';
-      const label = match ? match[2] : ch.name;
+      const label = match ? match[2] : (ch.name || '');
 
-      div.innerHTML = `
-        <div class="num">${num}</div>
-        <div class="frame" style="--logo: url('${ch.logo}')">
-          <img src="${ch.logo}" alt="">
-        </div>
-        <div class="name">${label}</div>
-      `;
+      const numEl = document.createElement('div');
+      numEl.className = 'num';
+      numEl.textContent = num;
 
-      div.onclick = () => {
+      const frameEl = document.createElement('div');
+      frameEl.className = 'frame';
+      if (ch.logo) {
+        frameEl.style.setProperty('--logo', `url(${safeUrl(ch.logo)})`);
+        const img = document.createElement('img');
+        img.src = safeUrl(ch.logo);
+        img.alt = '';
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        frameEl.appendChild(img);
+      }
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'name';
+      nameEl.textContent = label;
+
+      div.appendChild(numEl);
+      div.appendChild(frameEl);
+      div.appendChild(nameEl);
+
+      div.addEventListener('click', () => {
         currentIndex = idx;
         playCurrentChannel();
-      };
+      });
 
       row.appendChild(div);
     });
 
     box.appendChild(title);
     box.appendChild(row);
-    menuBar.appendChild(box);
+    frag.appendChild(box);
   }
+
+  menuBar.appendChild(frag);
 }
 
-// --- Fullscreen toggle ---
+// ══════════════════════════════════════════════════════════
+// Fullscreen
+// ══════════════════════════════════════════════════════════
 function toggleFullscreen() {
   if (!document.fullscreenElement) {
-    app.requestFullscreen?.();
+    app.requestFullscreen?.().catch(() => {});
   } else {
-    document.exitFullscreen?.();
+    document.exitFullscreen?.().catch(() => {});
   }
 }
 
@@ -603,11 +698,17 @@ document.addEventListener('fullscreenchange', () => {
   document.body.style.cursor = document.fullscreenElement ? 'none' : 'default';
 });
 
-// --- Cleanup on page unload ---
+// ══════════════════════════════════════════════════════════
+// Cleanup
+// ══════════════════════════════════════════════════════════
 window.addEventListener('beforeunload', () => {
+  clearTimeout(menuTimer);
+  clearTimeout(loadingFallbackTimer);
   if (hls) hls.destroy();
-  player.pause();
-  player.currentTime = 0;
+  try {
+    player.pause();
+    player.currentTime = 0;
+  } catch { /* no-op */ }
   destroyRadioPlayer();
 });
 
