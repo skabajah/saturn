@@ -25,6 +25,11 @@ const player = document.getElementById('videoPlayer');
 const menuBar = document.getElementById('menuBar');
 const notice = document.getElementById('notice');
 
+const isFireTV = /AFT|Silk/i.test(navigator.userAgent);
+if (isFireTV && notice) {
+  notice.style.display = 'none';
+}
+
 // --- Capability detection (evaluated once at load) ---
 // true  → hls.min.js was loaded and the browser supports MSE (Electron/Chromium)
 // false → native playback (Safari, or any web build without hls.min.js)
