@@ -136,8 +136,8 @@ html, body {
 #radioCover {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  width: 100vw;
+  height: 100vh;
   z-index: 60;
   pointer-events: none;
   overflow: hidden;
@@ -156,9 +156,10 @@ html, body {
   inset: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(20vw, 1fr));
-  grid-auto-rows: 20vw;
+  grid-auto-rows: 20vh;
   gap: 1vw;
-  padding: 1vw;
+  padding: 1vh 1vw;
+  overflow: hidden;
 }
 
 /* Individual tile */
@@ -178,7 +179,6 @@ html, body {
   height: auto;
   object-fit: contain;
 }
-
 /* =========================
    Menu bar (bottom) + slide
    ========================= */
