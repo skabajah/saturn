@@ -221,26 +221,23 @@ function changeChannel(delta) {
 }
 
 // --- Radio playback ---
-// --- Radio playback ---
 async function playRadio(ch, myIndex) {
   isLoading = true;
 
   let streamUrl = (ch.url || '').trim();
 
-  // 1. If the channel URL looks like a playlist, fetch and resolve it.
+  // Resolve the wrapper file to its inner URL
   if (/\.m3u8/i.test(streamUrl)) {
     try {
       const res = await fetch(streamUrl);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const text = await res.text();
       const first = text
         .split('\n')
         .map(l => l.trim())
         .find(l => l && !l.startsWith('#'));
       if (first) streamUrl = first;
-      else throw new Error('no URL in playlist');
     } catch (err) {
-      console.error('Radio playlist resolve failed:', err, '— source:', ch.url);
+      console.error('Radio playlist resolve failed:', err);
       isLoading = false;
       showMenu();
       return;
@@ -248,16 +245,14 @@ async function playRadio(ch, myIndex) {
   }
 
   streamUrl = streamUrl.trim();
-  console.log('playRadio resolved URL:', streamUrl);
 
-  // 2. If the resolved URL is HLS → hand off to the video/hls.js path.
+  // Hard rule: if the resolved URL is HLS → video tag + hls.js
   if (/\.m3u8/i.test(streamUrl)) {
-    console.log('Radio resolved to HLS, switching to video player:', streamUrl);
     playVideo({ ...ch, url: streamUrl }, myIndex);
     return;
   }
 
-  // 3. Otherwise: native <audio> (MP3 / ICY / AAC direct stream).
+  // Otherwise → <audio>
   const ap = createRadioPlayer();
   ap.src = streamUrl;
 
@@ -270,15 +265,14 @@ async function playRadio(ch, myIndex) {
 
   ap.onerror = () => {
     if (currentIndex !== myIndex) return;
-    console.error('Radio stream error:', ap.error, '— src:', ap.src);
+    console.error('Radio stream error:', ap.error);
     isLoading = false;
     showMenu();
     destroyRadioPlayer();
   };
 
-  ap.play().catch((err) => {
+  ap.play().catch(() => {
     if (currentIndex !== myIndex) return;
-    console.warn('Radio autoplay blocked or failed:', err);
     isLoading = false;
     showMenu();
   });
