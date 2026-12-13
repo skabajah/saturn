@@ -58,7 +58,7 @@ html, body {
   inset: 0;
   z-index: 900;
   background: black;
-  background: #383838;
+  background: #1f1f1f;
 }
 
 #landing.hidden {
