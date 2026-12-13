@@ -140,6 +140,7 @@ html, body {
   height: 100%;
   z-index: 60;
   pointer-events: none;
+  overflow: hidden;
 }
 
 /* layer 1: solid black — hides video */
