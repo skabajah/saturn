@@ -173,11 +173,11 @@ html, body {
 
 /* Odd-shaped channel logo fits inside its tile without stretching or clipping */
 #radioCover .rc-tile img {
-  max-width: 85%;
-  max-height: 85%;
+  max-width: 10vw;
   width: auto;
   height: auto;
   object-fit: contain;
+  opacity: 60%;
 }
 /* =========================
    Menu bar (bottom) + slide
