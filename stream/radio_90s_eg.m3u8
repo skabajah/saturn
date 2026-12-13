@@ -1,4 +1,2 @@
 #EXTM3U
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="radio_90s_eg",DEFAULT=YES,AUTOSELECT=YES,URI="https://stream.streamgenial.stream/2xqazhxvcfhvv"
-#EXT-X-STREAM-INF:AUDIO="aud"
 https://stream.streamgenial.stream/2xqazhxvcfhvv
