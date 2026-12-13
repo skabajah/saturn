@@ -274,6 +274,20 @@ async function playRadio(ch, myIndex) {
   });
 }
 
+async function resolveRadioUrl(ch) {
+  let streamUrl = (ch.url || '').trim();
+  if (!/\.m3u8/i.test(streamUrl)) return streamUrl;
+
+  const res = await fetch(streamUrl);
+  const text = await res.text();
+  const first = text
+    .split('\n')
+    .map(l => l.trim())
+    .find(l => l && !l.startsWith('#'));
+  if (!first) throw new Error('no URL in playlist');
+  return first.trim();
+}
+
 // --- Video playback (hls.js) ---
 function playVideo(ch, myIndex) {
   const url = ch.url;
@@ -318,13 +332,27 @@ function playCurrentChannel() {
   localStorage.setItem('saturn_last_channel_index', String(currentIndex));
 
   clearLast();
-  applyPosterForChannel(ch);
+  applyPosterForChannel(ch);   // <-- cover still driven by isRadioChannel(ch)
   isLoading = true;
 
   const myIndex = currentIndex;
 
   if (isRadioChannel(ch)) {
-    playRadio(ch, myIndex);
+    // Radio channel: resolve any .m3u8 wrapper, then choose player by result
+    resolveRadioUrl(ch)
+      .then(streamUrl => {
+        if (currentIndex !== myIndex) return;
+        if (/\.m3u8/i.test(streamUrl)) {
+          playVideo({ ...ch, url: streamUrl }, myIndex);   // HLS in <video>
+        } else {
+          playAudioStream(streamUrl, myIndex);             // <audio>
+        }
+      })
+      .catch(err => {
+        console.error('Radio playlist resolve failed:', err);
+        isLoading = false;
+        showMenu();
+      });
   } else {
     playVideo(ch, myIndex);
   }
@@ -338,6 +366,7 @@ function playCurrentChannel() {
 
   highlightChannel();
 }
+
 
 // --- Highlight and scroll ---
 function highlightChannel() {
