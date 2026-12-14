@@ -359,7 +359,7 @@ html, body {
   position: absolute;
   inset: 1vw;
   background-image: var(--logo);
-  background-size: cover; /* contain */ 
+  background-size: contain; /* cover */ 
   background-repeat: no-repeat;
   background-position-x: center;
   background-position-y: center;
