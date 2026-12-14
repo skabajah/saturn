@@ -363,7 +363,7 @@ html, body {
   background-repeat: no-repeat;
   background-position-x: center;
   background-position-y: center;
-  filter: blur(0) opacity(10%);
+  filter: grayscale(1) opacity(10%);
   /*animation: spin 30s linear infinite;*/
   animation: sideway 4s linear infinite;
 }
