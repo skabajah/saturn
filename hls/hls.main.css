@@ -358,6 +358,7 @@ html, body {
 /* faint blurred spinning halo behind the icon */
 .channel.active::before {
   content: "";
+  z-index: -1;
   position: absolute;
   inset: 0;
   background-image: var(--logo);
@@ -365,10 +366,9 @@ html, body {
   background-repeat: no-repeat;
   background-position-x: center;
   background-position-y: center;
-  /*filter: blur(3vw) opacity(50%);*/
-  filter: blur(5pt) opacity(50%);
-  animation: spin 30s linear infinite;
-  z-index: -1;
+  filter: blur(8px) opacity(50%);
+  /*animation: spin 30s linear infinite;*/
+  animation: spin 15s infinite cubic-bezier(0.68, -0.55, 0.27, 1.55);
 }
 
 
