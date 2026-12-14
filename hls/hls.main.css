@@ -23,8 +23,8 @@
 }
 
 @keyframes sideway {
-  from  { transform: translate(calc(100vw - 50%), -50%); }
-  to    { transform: translate(-50%, -50%);  }
+  from  { transform: translate( 100vw, 0); }
+  to    { transform: translate(-100vw, 0); }
 }
 
 /* =========================
