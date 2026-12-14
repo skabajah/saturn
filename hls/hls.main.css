@@ -372,14 +372,13 @@ html, body {
   position: absolute;
   inset: 0;
   background-image: var(--logo);
-  background-size: contain; /* cover */ 
+  background-size: cover; /* contain */ 
   background-repeat: no-repeat;
   background-position-x: center;
   background-position-y: center;
-  /*filter: blur(30px) opacity(70%);*/
   filter: blur(20px);
   /*animation: spin 30s linear infinite;*/
-  animation: spin 15s infinite cubic-bezier(0.68, -0.55, 0.27, 1.55);
+  animation: sideway 30s linear infinite;
 }
 
 
