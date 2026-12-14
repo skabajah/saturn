@@ -179,6 +179,7 @@ html, body {
   max-height: 8vh;
   opacity: 60%;
   transform: rotate(45deg);
+  animation: spin 30s linear infinite;
 }
 /* =========================
    Menu bar (bottom) + slide
@@ -360,7 +361,6 @@ html, body {
   background-position-x: center;
   background-position-y: center;
   filter: grayscale(1) opacity(10%);
-  /*animation: spin 30s linear infinite;*/
   animation: sideway 4s linear infinite;
 }
 
