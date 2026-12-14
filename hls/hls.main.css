@@ -23,14 +23,8 @@
 }
 
 @keyframes sideway {
-  from {
-    /* right extreme: left half visible, right half off-screen */
-    transform: translate(calc(100vw - 50%), -50%);
-  }
-  to {
-    /* left extreme: right half visible, left half off-screen */
-    transform: translate(-50%, -50%);
-  }
+  from  { transform: translate(calc(100vw - 50%), -50%); }
+  to    { transform: translate(-50%, -50%);  }
 }
 
 /* =========================
