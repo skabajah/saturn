@@ -22,6 +22,16 @@
   to   { transform: scale(1.2) rotate(360deg); }
 }
 
+@keyframes sideway {
+  from {
+    /* right extreme: left half visible, right half off-screen */
+    transform: translate(calc(100vw - 50%), -50%);
+  }
+  to {
+    /* left extreme: right half visible, left half off-screen */
+    transform: translate(-50%, -50%);
+  }
+}
 
 /* =========================
    Window Dragging
