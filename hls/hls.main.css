@@ -160,7 +160,7 @@ html, body {
   inset: 0;
   display: grid;
   grid-template-columns:  repeat(10, 1fr);
-  grid-template-rows:     repeat(8, 1fr);
+  grid-template-rows:     repeat(6, 1fr);
   overflow: hidden;
 }
 
