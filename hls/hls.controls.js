@@ -9,7 +9,7 @@
 // skabajah
 // created 2026-02-28
 // last update 2026-12-13
-// v17
+// v18
 // -------------------------
 
 // --- State ---
@@ -56,6 +56,16 @@ function safeUrl(raw) {
   } catch {
     return '';
   }
+}
+
+// v18: keep a renderable logo even when safeUrl() can't normalise it.
+// We never interpolate this into an HTML string, so the raw value is safe
+// as an img.src / CSS custom-property value.
+function logoForRender(raw) {
+  const normalised = safeUrl(raw);
+  if (normalised) return normalised;
+  const fallback = String(raw || '').trim();
+  return fallback;
 }
 
 // --- Radio player lifecycle ---
@@ -191,7 +201,7 @@ function clearRadioCover() {
 function applyPosterForChannel(ch) {
   clearRadioCover();
   if (!isRadioChannel(ch)) return;
-  const logo = safeUrl(ch.logo);
+  const logo = logoForRender(ch.logo);
   if (!logo) return;
 
   const cover = document.createElement('div');
@@ -323,7 +333,6 @@ async function resolveRadioUrl(ch) {
   }
 
   // Path 2: extensionless / unknown → probe headers + (maybe) body.
-  // Radio streams are very often served from extensionless URLs.
   try {
     const res = await fetch(streamUrl, { method: 'GET', cache: 'no-cache' });
 
@@ -333,8 +342,6 @@ async function resolveRadioUrl(ch) {
       return { url: streamUrl, isHls: /#EXTM3U/i.test(text) || /#EXT-X-/i.test(text) };
     }
 
-    // Otherwise assume audio. Don't consume the body — the <audio> element
-    // needs it (and for live streams it's unbounded).
     return { url: streamUrl, isHls: false };
   } catch {
     return { url: streamUrl, isHls: false };
@@ -445,12 +452,6 @@ function playCurrentChannel() {
     resolveRadioUrl(ch)
       .then(({ url, isHls }) => {
         if (currentIndex !== myIndex) return;
-
-        // Cover already applied above via applyPosterForChannel(ch).
-        // Keep it for ALL 80s channels — HLS or plain audio.
-        // Only the transport differs:
-        //   isHls  → <video> (hls.js); no <audio> tag is created
-        //   !isHls → <audio>; created lazily by createRadioPlayer()
         if (isHls) {
           playVideo({ ...ch, url }, myIndex);
         } else {
@@ -521,7 +522,6 @@ function ensureMenuVisible() {
 // Keyboard / Remote
 // ══════════════════════════════════════════════════════════
 document.addEventListener('keydown', e => {
-  // F5 intentionally excluded so browser refresh still works.
   const handled = [
     'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
     'Enter', ' ', 'Escape', 'Backspace',
@@ -649,6 +649,9 @@ async function loadM3U() {
 
 // ══════════════════════════════════════════════════════════
 // Menu builder (group boxes) — no innerHTML injection of user data
+// v18: --logo is set on the .channel element (not .frame) so the
+// CSS rule `.channel.active::before { background-image: var(--logo) }`
+// resolves and the spinning blurred halo returns.
 // ══════════════════════════════════════════════════════════
 function buildMenuBar() {
   menuBar.innerHTML = '';
@@ -681,19 +684,23 @@ function buildMenuBar() {
       const num = match ? match[1] : '';
       const label = match ? match[2] : (ch.name || '');
 
+      // v18: resolve the logo once, and set --logo on the .channel element
+      // so .channel.active::before picks it up (spinning halo).
+      const logo = logoForRender(ch.logo);
+      if (logo) {
+        div.style.setProperty('--logo', `url('${logo}')`);
+      }
+
       const numEl = document.createElement('div');
       numEl.className = 'num';
       numEl.textContent = num;
 
       const frameEl = document.createElement('div');
       frameEl.className = 'frame';
-      const logo = safeUrl(ch.logo);
       if (logo) {
-        frameEl.style.setProperty('--logo', `url(${logo})`);
         const img = document.createElement('img');
         img.src = logo;
         img.alt = '';
-        img.loading = 'lazy';
         img.decoding = 'async';
         frameEl.appendChild(img);
       }
