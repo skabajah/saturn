@@ -218,14 +218,7 @@ html, body {
 #menuBar.hidden {
   opacity: 0;
   pointer-events: none;
-}
-
-/* Pulse animation for menu wrap */
-#menuBar.wrap-pulse {
-  /*animation: loop-pulse 0.3s ease;*/
-}
-
-
+} 
 
 /* =========================
    Group box (big)
@@ -370,9 +363,9 @@ html, body {
   background-repeat: no-repeat;
   background-position-x: center;
   background-position-y: center;
-  filter: blur(20px);
+  filter: blur(4vw);
   /*animation: spin 30s linear infinite;*/
-  animation: sideway 30s linear infinite;
+  animation: sideway 4s linear infinite;
 }
 
 
