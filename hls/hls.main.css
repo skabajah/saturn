@@ -365,7 +365,7 @@ html, body {
   background-position-y: center;
   filter: blur(0) opacity(33%);
   /*animation: spin 30s linear infinite;*/
-  animation: sideway 6s linear infinite;
+  animation: sideway 3s linear infinite;
 }
 
 
