@@ -357,13 +357,13 @@ html, body {
   content: "";
   z-index: -1;
   position: absolute;
-  inset: 0;
+  inset: 1vw;
   background-image: var(--logo);
   background-size: cover; /* contain */ 
   background-repeat: no-repeat;
   background-position-x: center;
   background-position-y: center;
-  filter: blur(4vw);
+  filter: blur(0) opacity(50%);
   /*animation: spin 30s linear infinite;*/
   animation: sideway 4s linear infinite;
 }
