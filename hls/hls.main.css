@@ -366,7 +366,7 @@ html, body {
   background-position-x: center;
   background-position-y: center;
   /*filter: blur(3vw) opacity(50%);*/
-  filter: blur(3px) opacity(50%);
+  filter: blur(5pt) opacity(50%);
   animation: spin 30s linear infinite;
   z-index: -1;
 }
