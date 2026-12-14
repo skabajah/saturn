@@ -159,10 +159,8 @@ html, body {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(20vw, 1fr));
-  grid-auto-rows: 20vh;
-  gap: 1vw;
-  padding: 1vh 1vw;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(3, 1fr);
   overflow: hidden;
 }
 
