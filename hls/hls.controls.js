@@ -237,8 +237,8 @@ function applyPosterForChannel(ch) {
       .filter(Boolean);
 
     const cols = Math.max(1, trackSizes.length);
-    const tileSize = 132; // matches CSS minmax(120px, 1fr) + 12px gap
-    const rows = Math.max(1, Math.ceil(rect.height / tileSize));
+    const rows = Math.max(1, getComputedStyle(grid)  
+      .gridTemplateRows.trim().split(/\s+/).filter(Boolean).length);
     const total = cols * rows;
 
     const frag = document.createDocumentFragment();
