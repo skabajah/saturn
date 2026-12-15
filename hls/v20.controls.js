@@ -8,8 +8,8 @@
 // Project Saturn
 // skabajah
 // created 2026-02-28
-// last update 2026-12-13
-// v19
+// last update 2026-12-15
+// v20
 // -------------------------
 
 // --- State ---
@@ -22,7 +22,7 @@ let loadingFallbackTimer = null; // 15s safety timer
 let isLoading = false;
 let hls = null;                  // active Hls instance
 let hlsLevelHandler = null;      // tracked LEVEL_SWITCHED handler
-let dash = null;                 // v19: active dash.js instance
+let dash = null;                 // active dash.js instance
 let audioPlayer = null;          // active radio <audio> element
 
 // --- Elements ---
@@ -37,7 +37,7 @@ const MIN_HEIGHT = 720;
 const M3U_URL = 'https://gist.githubusercontent.com/skabajah/ac96fc383152824c0d1951aab3f4ad0a/raw/saturn.m3u8';
 const LOADING_FALLBACK_MS = 15000;
 
-// v19: fixed radio-cover grid dimensions (must match CSS)
+// v20: fixed radio-cover grid dimensions (must match CSS)
 const COVER_COLS = 10;
 const COVER_ROWS = 6;
 
@@ -53,8 +53,16 @@ function isMPD(url) {
   return /\.mpd(\?|#|$)/i.test(url || '');
 }
 
-function isPlaylistFile(url) {
-  return /\.m3u8?(\?|#|$)/i.test(url || '');
+// v20: classify a masked worker URL into hls | dash | radio
+// Extension first (upstream truth), then the worker path segment.
+function classifyMasked(url) {
+  const u = String(url || '');
+  if (/\.mpd(\?|#|$)/i.test(u)) return 'dash';
+  if (/\.m3u8(\?|#|$)/i.test(u)) return 'hls';
+  if (/\/dash\//i.test(u))  return 'dash';
+  if (/\/hls\//i.test(u))   return 'hls';
+  if (/\/radio\//i.test(u)) return 'radio';
+  return null;
 }
 
 function safeUrl(raw) {
@@ -187,7 +195,7 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
 
 // ══════════════════════════════════════════════════════════
 // Radio cover (DOM only; styling lives in CSS)
-// v19: fixed 10x6 synchronous build — no layout reads, no rAF
+// v20: fixed 10x6 synchronous build — no layout reads, no rAF
 // ══════════════════════════════════════════════════════════
 function clearRadioCover() {
   const existing = document.getElementById('radioCover');
@@ -219,7 +227,7 @@ function applyPosterForChannel(ch) {
     app.appendChild(cover);
   }
 
-  // v19: 10x6 = 60 tiles, built synchronously. Cheapest math possible.
+  // v20: 10x6 = 60 tiles, built synchronously
   const frag = document.createDocumentFragment();
   for (let i = 0; i < COVER_COLS * COVER_ROWS; i++) {
     const row = Math.floor(i / COVER_COLS);
@@ -264,7 +272,6 @@ function clearLast() {
     hls = null;
   }
 
-  // v19: tear down DASH instance too (both attach MediaSource to same <video>)
   if (dash) {
     try { dash.reset(); } catch { /* no-op */ }
     dash = null;
@@ -288,7 +295,7 @@ function changeChannel(delta) {
 
 // ══════════════════════════════════════════════════════════
 // Radio stream resolution — ONLY for extensionless radio URLs
-// v19: headers-only sniff with AbortController (never reads audio body)
+// headers-only sniff with AbortController (never reads audio body)
 // ══════════════════════════════════════════════════════════
 async function resolveRadioUrl(ch) {
   const streamUrl = (ch.url || '').trim();
@@ -309,7 +316,6 @@ async function resolveRadioUrl(ch) {
 
   const ct = (res.headers.get('content-type') || '').toLowerCase();
 
-  // Playlist → read body and hand to HLS
   if (ct.includes('mpegurl') || ct.includes('vnd.apple') || ct.includes('m3u8')) {
     try {
       const text = await res.text();
@@ -324,7 +330,6 @@ async function resolveRadioUrl(ch) {
     }
   }
 
-  // Not a playlist → abort body stream, let <audio> connect directly
   try { controller.abort(); } catch { /* no-op */ }
   return { url: streamUrl, isHls: false };
 }
@@ -380,7 +385,8 @@ function playHls(ch, myIndex) {
 
     myHls.on(Hls.Events.MANIFEST_PARSED, () => {
       if (hls !== myHls || currentIndex !== myIndex) return;
-      applyResolutionBounds(myHls, MIN_HEIGHT, MAX_HEIGHT);
+      // v20: audio-only HLS (radio) has no video levels to cap
+      if (!ch.isRadio) applyResolutionBounds(myHls, MIN_HEIGHT, MAX_HEIGHT);
       player.play().catch(() => {});
     });
 
@@ -413,7 +419,6 @@ function playHls(ch, myIndex) {
 
 // ══════════════════════════════════════════════════════════
 // Video playback — DASH (dash.js)
-// v19: new
 // ══════════════════════════════════════════════════════════
 function playDash(ch, myIndex) {
   const url = ch.url;
@@ -438,7 +443,6 @@ function playDash(ch, myIndex) {
 
     myDash.initialize(player, url, true);
   } else {
-    // dash.js not loaded → fall back to native
     player.src = url;
     player.play().catch(() => {
       if (currentIndex !== myIndex) return;
@@ -456,7 +460,7 @@ function playDash(ch, myIndex) {
 }
 
 // ══════════════════════════════════════════════════════════
-// Main dispatch — v19: flat branch on precomputed ch.route
+// Main dispatch — flat branch on precomputed ch.route
 // ══════════════════════════════════════════════════════════
 function playCurrentChannel() {
   const ch = channels[currentIndex];
@@ -473,13 +477,14 @@ function playCurrentChannel() {
   const myIndex = currentIndex;
   armLoadingFallback(myIndex);
 
-  // v19: dispatch is pure property reads — no regex, no fetch
+  // v20: dispatch is pure property reads — no regex, no fetch
   if (ch.route === 'dash') {
     playDash(ch, myIndex);
   } else if (ch.route === 'hls') {
     playHls(ch, myIndex);
+  } else if (ch.route === 'radio') {
+    playAudioStream(ch.url, myIndex);
   } else if (ch.needsResolve) {
-    // only extensionless radio URLs (e.g. #87) reach here
     resolveRadioUrl(ch)
       .then(({ url, isHls }) => {
         if (currentIndex !== myIndex) return;
@@ -489,7 +494,6 @@ function playCurrentChannel() {
       .catch(err => {
         if (currentIndex !== myIndex) return;
         console.error('Radio resolve failed:', err);
-        // last resort: hand raw URL to <audio>
         playAudioStream(ch.url, myIndex);
       });
   } else {
@@ -632,7 +636,8 @@ document.addEventListener('touchend', e => {
 
 // ══════════════════════════════════════════════════════════
 // M3U loading
-// v19: precompute isRadio / hasHlsExt / hasDashExt / needsResolve / route
+// v20: precompute isRadio / hasHlsExt / hasDashExt / needsResolve / route
+//      from masked worker URLs (/hls/, /dash/, /radio/)
 // ══════════════════════════════════════════════════════════
 async function loadM3U() {
   channels = [];
@@ -653,17 +658,17 @@ async function loadM3U() {
       const url = (lines[i + 1] || '').trim();
 
       if (/^https?:\/\//i.test(url)) {
-        // v19: classify once, at load
+        // v20: classify once, at load
         const m = name.match(/^\s*(\d+)\s*[\)\-\.:]?\s*/);
         const n = m ? parseInt(m[1], 10) : NaN;
         const isRadio = Number.isFinite(n) && n >= 80 && n <= 89;
-        const hasHlsExt = isM3U8(url);
-        const hasDashExt = isMPD(url);
-        const needsResolve = isRadio && !hasHlsExt && !hasDashExt;
-        const route = hasDashExt ? 'dash'
-                    : hasHlsExt  ? 'hls'
-                    : isRadio    ? 'audio'
-                    : 'hls';
+
+        // v20: masked URLs → path-segment classification
+        const kind = classifyMasked(url);          // 'hls' | 'dash' | 'radio' | null
+        const hasHlsExt  = kind === 'hls';
+        const hasDashExt = kind === 'dash';
+        const needsResolve = isRadio && !kind;
+        const route = kind || (isRadio ? 'radio' : 'hls');
 
         channels.push({
           name, logo, group, url,
