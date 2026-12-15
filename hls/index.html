@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- 
+  Copyright (c) 2026 Shadi Kabajah. All Rights Reserved.
+  Proprietary and confidential.
+-->
+  <meta charset="UTF-8">
+  <meta name="author" content="Shadi Kabajah">
+  <meta name="date" content="2026-02-28">
+  <title>Project Saturn</title>
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <!-- imports -->
+  <link rel="stylesheet" href="https://skabajah.github.io/saturn/hls/hls.main.css">
+  <script src="https://skabajah.github.io/saturn/hls/hls.min.js" defer></script>
+  <script src="https://skabajah.github.io/saturn/hls/dash.min.js" defer></script>
+  <script src="https://skabajah.github.io/saturn/hls/v20.controls.js" defer></script>
+
+</head>
+
+<body>
+
+<!-- ===== LANDING ===== -->
+<div id="landing">
+  <div class="svg"></div>
+  <div class="footer-left" id="footer-left"></div>
+  <div class="footer-right" id="footer-right"></div>
+</div>
+
+<!-- ===== PLAYER APP ===== -->
+<div id="app">
+  <div id="menuBar"></div>
+
+  <div id="videoWrapper">
+    <video id="videoPlayer" autoplay playsinline></video>
+  </div>
+
+</div>
+
+
+<!-- footer script -->
+<script>
+  /* ===== FOOTER INFO ===== */
+  const author = document.querySelector('meta[name="author"]').content;
+  const date   = document.querySelector('meta[name="date"]').content;
+  document.getElementById('footer-right').textContent = `${author} · ${date}`;
+
+  const ua = navigator.userAgent;
+  let browserName = 'Unknown';
+  let version = 'v38-l';
+
+  if (/AFT|Silk/i.test(ua)) {
+    browserName = 'Fire TV';
+  } else if (/Chrome/i.test(ua) && !/Edg|OPR/i.test(ua)) {
+    browserName = 'Chrome';
+  } else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) {
+    browserName = 'Safari';
+  } else if (/AppleWebKit/i.test(ua)) {
+    browserName = 'MacOS';
+  } else if (/Firefox/i.test(ua)) {
+    browserName = 'Firefox';
+  }
+
+  document.getElementById('footer-left').textContent = `${browserName} · ${version}`;
+
+  /* ===== HIDE LANDING ===== */
+  function enterApp() {
+    const landing = document.getElementById('landing');
+    if (!landing || landing.classList.contains('hidden')) return;
+    landing.classList.add('hidden');
+  }
+
+  document.addEventListener('click', enterApp, { passive:true });
+  document.addEventListener('keydown', enterApp);
+  document.addEventListener('touchend', enterApp, { passive:true });
+</script>
+ 
+</body>
+</html>
