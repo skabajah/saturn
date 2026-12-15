@@ -7,7 +7,7 @@
 -->
   <meta charset="UTF-8">
   <meta name="author" content="Shadi Kabajah">
-  <meta name="date" content="2026-02-28">
+  <meta name="date" content="2026-12-15">
   <title>Project Saturn</title>
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -48,11 +48,11 @@
   /* ===== FOOTER INFO ===== */
   const author = document.querySelector('meta[name="author"]').content;
   const date   = document.querySelector('meta[name="date"]').content;
-  document.getElementById('footer-right').textContent = `${author} · ${date}`;
+  document.getElementById('footer-right').textContent = `${author} · Updated: ${date}`;
 
   const ua = navigator.userAgent;
   let browserName = 'Unknown';
-  let version = 'v38-l';
+  let version = 'v38-hls';
 
   if (/AFT|Silk/i.test(ua)) {
     browserName = 'Fire TV';
