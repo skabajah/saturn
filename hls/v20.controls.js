@@ -37,7 +37,7 @@ const MIN_HEIGHT = 720;
 const M3U_URL = 'https://gist.githubusercontent.com/skabajah/ac96fc383152824c0d1951aab3f4ad0a/raw/saturn.m3u8';
 const LOADING_FALLBACK_MS = 15000;
 
-// v20: fixed radio-cover grid dimensions (must match CSS)
+// fixed radio-cover grid dimensions (must match CSS)
 const COVER_COLS = 10;
 const COVER_ROWS = 6;
 
@@ -53,8 +53,8 @@ function isMPD(url) {
   return /\.mpd(\?|#|$)/i.test(url || '');
 }
 
-// v20: classify a masked worker URL into hls | dash | radio
-// Extension first (upstream truth), then the worker path segment.
+// classify a masked worker URL into hls | dash | radio
+// extension first (upstream truth), then the worker path segment.
 function classifyMasked(url) {
   const u = String(url || '');
   if (/\.mpd(\?|#|$)/i.test(u)) return 'dash';
@@ -195,7 +195,7 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
 
 // ══════════════════════════════════════════════════════════
 // Radio cover (DOM only; styling lives in CSS)
-// v20: fixed 10x6 synchronous build — no layout reads, no rAF
+// fixed 10x6 synchronous build — no layout reads, no rAF
 // ══════════════════════════════════════════════════════════
 function clearRadioCover() {
   const existing = document.getElementById('radioCover');
@@ -227,7 +227,7 @@ function applyPosterForChannel(ch) {
     app.appendChild(cover);
   }
 
-  // v20: 10x6 = 60 tiles, built synchronously
+  // 10x6 = 60 tiles, built synchronously
   const frag = document.createDocumentFragment();
   for (let i = 0; i < COVER_COLS * COVER_ROWS; i++) {
     const row = Math.floor(i / COVER_COLS);
@@ -385,7 +385,7 @@ function playHls(ch, myIndex) {
 
     myHls.on(Hls.Events.MANIFEST_PARSED, () => {
       if (hls !== myHls || currentIndex !== myIndex) return;
-      // v20: audio-only HLS (radio) has no video levels to cap
+      // audio-only HLS (radio) has no video levels to cap
       if (!ch.isRadio) applyResolutionBounds(myHls, MIN_HEIGHT, MAX_HEIGHT);
       player.play().catch(() => {});
     });
@@ -460,7 +460,8 @@ function playDash(ch, myIndex) {
 }
 
 // ══════════════════════════════════════════════════════════
-// Main dispatch — flat branch on precomputed ch.route
+// Main dispatch
+// v21: start the stream first, defer cover + highlight to the next frame
 // ══════════════════════════════════════════════════════════
 function playCurrentChannel() {
   const ch = channels[currentIndex];
@@ -470,14 +471,13 @@ function playCurrentChannel() {
     localStorage.setItem('saturn_last_channel_index', String(currentIndex));
   } catch { /* storage may be disabled */ }
 
+  // 1. Video critical path — synchronous, first
   clearLast();
-  applyPosterForChannel(ch);
   beginLoading();
 
   const myIndex = currentIndex;
   armLoadingFallback(myIndex);
 
-  // v20: dispatch is pure property reads — no regex, no fetch
   if (ch.route === 'dash') {
     playDash(ch, myIndex);
   } else if (ch.route === 'hls') {
@@ -500,11 +500,18 @@ function playCurrentChannel() {
     playAudioStream(ch.url, myIndex);
   }
 
-  highlightChannel();
+  // 2. Menu/cover graphics — deferred one frame (single rAF, no doubling)
+  //    Guarded so rapid zaps don't build stale UI.
+  requestAnimationFrame(() => {
+    if (currentIndex !== myIndex) return;
+    applyPosterForChannel(ch);
+    highlightChannel();
+  });
 }
 
 // ══════════════════════════════════════════════════════════
 // Highlight & scroll
+// v21: instant scroll (no smooth animation queue) + batched wrap reads
 // ══════════════════════════════════════════════════════════
 function highlightChannel() {
   const items = Array.from(menuBar.querySelectorAll('.channel'));
@@ -519,14 +526,17 @@ function highlightChannel() {
   lastIndex = currentIndex;
 
   if (wrapped) {
-    const originalBehavior = menuBar.style.scrollBehavior;
-    menuBar.style.scrollBehavior = 'auto';
-
+    // Batched layout reads BEFORE any style write (one reflow, not three)
     const menuBarWidth = menuBar.offsetWidth;
     const activeOffsetLeft = active.offsetLeft;
     const activeWidth = active.offsetWidth;
+    const maxScroll = menuBar.scrollWidth - menuBarWidth;
+
+    const originalBehavior = menuBar.style.scrollBehavior;
+    menuBar.style.scrollBehavior = 'auto';
+
     let targetScroll = activeOffsetLeft - (menuBarWidth / 2) + (activeWidth / 2);
-    targetScroll = Math.max(0, Math.min(targetScroll, menuBar.scrollWidth - menuBarWidth));
+    targetScroll = Math.max(0, Math.min(targetScroll, maxScroll));
     menuBar.scrollLeft = targetScroll;
 
     menuBar.style.scrollBehavior = originalBehavior;
@@ -534,8 +544,9 @@ function highlightChannel() {
     menuBar.classList.add('wrap-pulse');
     setTimeout(() => menuBar.classList.remove('wrap-pulse'), 300);
   } else {
+    // v21: instant scroll — no smooth animation to queue or lag behind
     active.scrollIntoView({
-      behavior: 'smooth',
+      behavior: 'auto',
       inline: 'center',
       block: 'nearest'
     });
@@ -636,8 +647,8 @@ document.addEventListener('touchend', e => {
 
 // ══════════════════════════════════════════════════════════
 // M3U loading
-// v20: precompute isRadio / hasHlsExt / hasDashExt / needsResolve / route
-//      from masked worker URLs (/hls/, /dash/, /radio/)
+// precompute isRadio / hasHlsExt / hasDashExt / needsResolve / route
+// from masked worker URLs (/hls/, /dash/, /radio/)
 // ══════════════════════════════════════════════════════════
 async function loadM3U() {
   channels = [];
@@ -658,12 +669,10 @@ async function loadM3U() {
       const url = (lines[i + 1] || '').trim();
 
       if (/^https?:\/\//i.test(url)) {
-        // v20: classify once, at load
         const m = name.match(/^\s*(\d+)\s*[\)\-\.:]?\s*/);
         const n = m ? parseInt(m[1], 10) : NaN;
         const isRadio = Number.isFinite(n) && n >= 80 && n <= 89;
 
-        // v20: masked URLs → path-segment classification
         const kind = classifyMasked(url);          // 'hls' | 'dash' | 'radio' | null
         const hasHlsExt  = kind === 'hls';
         const hasDashExt = kind === 'dash';
