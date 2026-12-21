@@ -376,7 +376,7 @@ html, body {
   background-repeat: no-repeat;
   background-position-x: center;
   background-position-y: center;
-  filter: grayscale(30%) opacity(30%) invert(30%);
+  filter: grayscale(1) opacity(30%) contrast(30%);
   animation: sideway 4s linear infinite;
 }
 
