@@ -35,8 +35,8 @@
 }
 
 @keyframes slide {
-  from { background-position: -33vw center; }
-  to   { background-position:  33vw center; }
+  from { background-position: -40vw center; }
+  to   { background-position:  40vw center; }
 }
 
 
