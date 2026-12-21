@@ -365,7 +365,7 @@ html, body {
 }
 
 
-/* faint blurred spinning halo behind the icon 
+/* faint blurred spinning halo behind the icon */
 .channel.active::before {
   content: "";
   z-index: -1;
@@ -379,8 +379,9 @@ html, body {
   filter: grayscale(1) opacity(20%) invert(50%);
   animation: sideway 4s linear infinite;
 }
-*/
 
+
+/*
 .channel.active::before {
   content: "";
   z-index: -1;
@@ -393,6 +394,7 @@ html, body {
   filter: grayscale(1) opacity(30%) invert(30%);
   animation: slide 8s linear infinite;
 }
+*/
 
 
 
