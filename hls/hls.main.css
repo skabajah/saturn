@@ -35,8 +35,8 @@
 }
 
 @keyframes slide {
-  from { background-position: 0 center; }
-  to   { background-position: 100% center; }
+  from { background-position: -33vw center; }
+  to   { background-position:  33vw center; }
 }
 
 
@@ -195,17 +195,7 @@ html, body {
   animation: spin_cw 30s linear infinite;
 }
 
-/*
-#radioCover .rc-tile img::before {
-    content: "";
-    width: 15vh;
-    height: 15vh;
-    border: 1px #1f1f1f solid;
-    position: absolute;
-    border-radius: 50%;
-}
-*/
-
+ 
 
 /* =========================
    Menu bar (bottom) + slide
@@ -375,21 +365,35 @@ html, body {
 }
 
 
-/* faint blurred spinning halo behind the icon */
+/* faint blurred spinning halo behind the icon 
 .channel.active::before {
   content: "";
   z-index: -1;
   position: absolute;
   inset: 1vw;
   background-image: var(--logo);
-  background-size: contain; /* cover */ 
+  background-size: contain; 
   background-repeat: no-repeat;
   background-position-x: center;
   background-position-y: center;
-  /*filter: grayscale(1) opacity(10%);*/
   filter: grayscale(1) opacity(20%) invert(50%);
   animation: sideway 4s linear infinite;
 }
+*/
+
+.channel.active::before {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 1vw;
+  background-image: var(--logo);
+  background-size: auto 100%;
+  background-repeat: no-repeat; 
+  filter: grayscale(1) opacity(20%) invert(50%);
+  animation: slide 4s linear infinite;
+}
+
+
 
 
 /* =========================
