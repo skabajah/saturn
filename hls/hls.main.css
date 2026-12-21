@@ -35,8 +35,8 @@
 }
 
 @keyframes slide {
-  from { background-position: -40vw center; }
-  to   { background-position:  40vw center; }
+  from { background-position: -100vw; }
+  to   { background-position:  50vw; }
 }
 
 
@@ -389,8 +389,9 @@ html, body {
   background-image: var(--logo);
   background-size: auto 100%;
   background-repeat: no-repeat; 
+  background-position: right;
   filter: grayscale(1) opacity(30%) invert(30%);
-  animation: slide 5s linear infinite;
+  animation: slide 8s linear infinite;
 }
 
 
