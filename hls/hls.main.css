@@ -360,7 +360,8 @@ html, body {
 
 .channel.active .num {
   font-size: 7vw;
-  color: #00000070;
+  /*color: #00000070;*/
+  color: #f0f0f070;
   font-weight: 700;
   -webkit-text-stroke: 1px #e6e6e636 ;
 }
