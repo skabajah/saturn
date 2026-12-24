@@ -351,6 +351,7 @@ html, body {
 .channel.active .frame {
   width: 16vw;
   height: 16vw;
+  
 }
 
 /* active card is wider */
