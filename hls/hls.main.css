@@ -323,7 +323,8 @@ html, body {
   content: "";
   position: absolute;
   inset: 0; 
-  background: #00000050;
+  background: #000;
+  opacity: 20%;
 }
  
 
@@ -351,7 +352,6 @@ html, body {
 .channel.active .frame {
   width: 16vw;
   height: 16vw;
-  
 }
 
 /* active card is wider */
