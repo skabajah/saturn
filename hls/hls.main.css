@@ -120,9 +120,15 @@ html, body {
   width: 80vw;
 }
 .notice-right { 
-  text-align: right;
-  width: 10vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3vw;
+  height: 3vw;
   cursor: pointer;
+  font-weight: lighter;
+  background: #00000066;
+  border-radius: 8px;
 }
 
 
