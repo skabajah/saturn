@@ -126,7 +126,7 @@ html, body {
   width: 3vw;
   height: 3vw;
   cursor: pointer;
-  font-weight: lighter;
+  /*font-weight: lighter;*/
   background: #00000060;
   border: solid 1px #ffffff60;
   border-radius: 8px;
