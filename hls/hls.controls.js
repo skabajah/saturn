@@ -8,8 +8,8 @@
 // Project Saturn
 // skabajah
 // created 2026-02-28
-// last update 2026-12-25
-// v21
+// last update 2026-12-15
+// v20
 // -------------------------
 
 // --- State ---
@@ -254,7 +254,6 @@ function applyPosterForChannel(ch) {
 
 // ══════════════════════════════════════════════════════════
 // Core teardown / channel change
-// v21: destroy hls BEFORE touching the player; defer load() one tick
 // ══════════════════════════════════════════════════════════
 function clearLast() {
   clearRadioCover();
@@ -269,7 +268,7 @@ function clearLast() {
         hls.off(Hls.Events.LEVEL_SWITCHED, hlsLevelHandler);
         hlsLevelHandler = null;
       }
-      hls.destroy();          // detaches from player first
+      hls.destroy();
     } catch { /* no-op */ }
     hls = null;
   }
@@ -281,12 +280,10 @@ function clearLast() {
 
   player.oncanplay = null;
   player.onerror = null;
-  player.onloadedmetadata = null;
   try {
     player.pause();
     player.removeAttribute('src');
-    // Defer load() so any in-flight hls.js worker message is dropped first
-    setTimeout(() => { try { player.load(); } catch { /* no-op */ } }, 0);
+    player.load();
   } catch { /* no-op */ }
 }
 
@@ -373,7 +370,7 @@ function playAudioStream(streamUrl, myIndex) {
 }
 
 // ══════════════════════════════════════════════════════════
-// Video playback — HLS (hls.js)        [route: 'hls']
+// Video playback — HLS (hls.js)
 // ══════════════════════════════════════════════════════════
 function playHls(ch, myIndex) {
   const url = ch.url;
@@ -384,21 +381,20 @@ function playHls(ch, myIndex) {
   }
 
   if (window.Hls && Hls.isSupported()) {
-    // v21: lowLatencyMode removed (caused bufferAppendError race on live)
-    const myHls = new Hls({ enableWorker: true });
+    const myHls = new Hls({ enableWorker: true, lowLatencyMode: true });
     hls = myHls;
 
     myHls.on(Hls.Events.MANIFEST_PARSED, () => {
       if (hls !== myHls || currentIndex !== myIndex) return;
+      // audio-only HLS (radio) has no video levels to cap
       if (!ch.isRadio) applyResolutionBounds(myHls, MIN_HEIGHT, MAX_HEIGHT);
       player.play().catch(() => {});
     });
 
     myHls.on(Hls.Events.ERROR, (event, data) => {
-      if (hls !== myHls || currentIndex !== myIndex) return;
-      console.warn('HLS', data.type, data.details,
-                  'fatal:', data.fatal, 'sb:', data.sourceBufferName);
       if (!data.fatal) return;
+      if (hls !== myHls || currentIndex !== myIndex) return;
+      console.error('HLS FAILED:', data);
       endLoading();
       showMenu();
     });
@@ -423,85 +419,7 @@ function playHls(ch, myIndex) {
 }
 
 // ══════════════════════════════════════════════════════════
-// Video playback — MPEG-2 / native HLS   [route: 'mpeg']
-// v21: new route. Safari native decodes MPEG-2; Chrome/Firefox
-// fall through to hls.js (audio-only, unavoidable).
-// ══════════════════════════════════════════════════════════
-function playMpeg(ch, myIndex) {
-  const url = ch.url;
-  if (!url) {
-    endLoading();
-    showMenu();
-    return;
-  }
-
-  const nativeHls = player.canPlayType('application/vnd.apple.mpegurl');
-
-  if (nativeHls) {
-    // Safari (or any browser that claims native HLS support)
-    player.style.objectFit = 'contain';   // fix square 4:3 MPEG-2 video
-    player.src = url;
-
-    player.onloadedmetadata = () => {
-      if (currentIndex !== myIndex) return;
-      // keep contain; nothing else to do
-    };
-
-    player.oncanplay = () => {
-      if (currentIndex !== myIndex) return;
-      endLoading();
-      showMenu();
-      resetMenuTimer();
-      player.play().catch(() => {});
-    };
-
-    player.onerror = () => {
-      if (currentIndex !== myIndex) return;
-      console.error('MPEG native HLS failed:', player.error);
-      endLoading();
-      showMenu();
-    };
-
-    player.play().catch(() => {});
-    return;
-  }
-
-  // Chrome/Firefox: no MPEG-2 decoder in MSE. Try hls.js anyway so the
-  // audio track still plays; video will not attach (expected).
-  if (window.Hls && Hls.isSupported()) {
-    const myHls = new Hls({ enableWorker: true });
-    hls = myHls;
-
-    myHls.on(Hls.Events.MANIFEST_PARSED, () => {
-      if (hls !== myHls || currentIndex !== myIndex) return;
-      player.play().catch(() => {});
-    });
-
-    myHls.on(Hls.Events.ERROR, (event, data) => {
-      if (hls !== myHls || currentIndex !== myIndex) return;
-      console.warn('MPEG-HLS', data.type, data.details, 'fatal:', data.fatal);
-      if (!data.fatal) return;
-      endLoading();
-      showMenu();
-    });
-
-    myHls.loadSource(url);
-    myHls.attachMedia(player);
-  } else {
-    player.src = url;
-    player.play().catch(() => {});
-  }
-
-  player.oncanplay = () => {
-    if (currentIndex !== myIndex) return;
-    endLoading();
-    showMenu();
-    resetMenuTimer();
-  };
-}
-
-// ══════════════════════════════════════════════════════════
-// Video playback — DASH (dash.js)        [route: 'dash']
+// Video playback — DASH (dash.js)
 // ══════════════════════════════════════════════════════════
 function playDash(ch, myIndex) {
   const url = ch.url;
@@ -544,7 +462,7 @@ function playDash(ch, myIndex) {
 
 // ══════════════════════════════════════════════════════════
 // Main dispatch
-// v21: added 'mpeg' route; stream first, UI deferred one rAF
+// v21: start the stream first, defer cover + highlight to the next frame
 // ══════════════════════════════════════════════════════════
 function playCurrentChannel() {
   const ch = channels[currentIndex];
@@ -554,6 +472,7 @@ function playCurrentChannel() {
     localStorage.setItem('saturn_last_channel_index', String(currentIndex));
   } catch { /* storage may be disabled */ }
 
+  // 1. Video critical path — synchronous, first
   clearLast();
   beginLoading();
 
@@ -564,8 +483,6 @@ function playCurrentChannel() {
     playDash(ch, myIndex);
   } else if (ch.route === 'hls') {
     playHls(ch, myIndex);
-  } else if (ch.route === 'mpeg') {
-    playMpeg(ch, myIndex);
   } else if (ch.route === 'radio') {
     playAudioStream(ch.url, myIndex);
   } else if (ch.needsResolve) {
@@ -584,6 +501,8 @@ function playCurrentChannel() {
     playAudioStream(ch.url, myIndex);
   }
 
+  // 2. Menu/cover graphics — deferred one frame (single rAF, no doubling)
+  //    Guarded so rapid zaps don't build stale UI.
   requestAnimationFrame(() => {
     if (currentIndex !== myIndex) return;
     applyPosterForChannel(ch);
@@ -593,6 +512,7 @@ function playCurrentChannel() {
 
 // ══════════════════════════════════════════════════════════
 // Highlight & scroll
+// v21: instant scroll (no smooth animation queue) + batched wrap reads
 // ══════════════════════════════════════════════════════════
 function highlightChannel() {
   const items = Array.from(menuBar.querySelectorAll('.channel'));
@@ -607,6 +527,7 @@ function highlightChannel() {
   lastIndex = currentIndex;
 
   if (wrapped) {
+    // Batched layout reads BEFORE any style write (one reflow, not three)
     const menuBarWidth = menuBar.offsetWidth;
     const activeOffsetLeft = active.offsetLeft;
     const activeWidth = active.offsetWidth;
@@ -624,6 +545,7 @@ function highlightChannel() {
     menuBar.classList.add('wrap-pulse');
     setTimeout(() => menuBar.classList.remove('wrap-pulse'), 300);
   } else {
+    // v21: instant scroll — no smooth animation to queue or lag behind
     active.scrollIntoView({
       behavior: 'auto',
       inline: 'center',
@@ -726,7 +648,8 @@ document.addEventListener('touchend', e => {
 
 // ══════════════════════════════════════════════════════════
 // M3U loading
-// v21: saturn-native="true" on #EXTINF routes to 'mpeg'
+// precompute isRadio / hasHlsExt / hasDashExt / needsResolve / route
+// from masked worker URLs (/hls/, /dash/, /radio/)
 // ══════════════════════════════════════════════════════════
 async function loadM3U() {
   channels = [];
@@ -755,19 +678,11 @@ async function loadM3U() {
         const hasHlsExt  = kind === 'hls';
         const hasDashExt = kind === 'dash';
         const needsResolve = isRadio && !kind;
-
-        // v21: MPEG/native marker wins over extension classification
-        const forceNative = /saturn-native="true"/i.test(line);
-        let route;
-        if (forceNative)          route = 'mpeg';
-        else if (kind === 'dash') route = 'dash';
-        else if (kind === 'hls')  route = 'hls';
-        else if (isRadio)         route = 'radio';
-        else                      route = 'hls';
+        const route = kind || (isRadio ? 'radio' : 'hls');
 
         channels.push({
           name, logo, group, url,
-          isRadio, hasHlsExt, hasDashExt, needsResolve, route, forceNative
+          isRadio, hasHlsExt, hasDashExt, needsResolve, route
         });
         i++; // skip URL line
       }
@@ -792,7 +707,7 @@ async function loadM3U() {
 }
 
 // ══════════════════════════════════════════════════════════
-// Menu builder (group boxes)
+// Menu builder (group boxes) — no innerHTML injection of user data
 // ══════════════════════════════════════════════════════════
 function buildMenuBar() {
   menuBar.innerHTML = '';
