@@ -8,8 +8,8 @@
 // Project Saturn
 // skabajah
 // created 2026-02-28
-// last update 2026-12-15
-// v20-B
+// last update 2026-12-26
+// v23
 // -------------------------
 
 // --- State ---
@@ -33,8 +33,9 @@ const menuBar = document.getElementById('menuBar');
 const wrapper = document.getElementById('videoWrapper');
 
 // --- Config ---
-const MAX_HEIGHT = 720;          // [FIX 1] was 480
-const MIN_HEIGHT = 480;          // [FIX 1] was 720
+const MAX_HEIGHT = 720;
+const MIN_HEIGHT = 480;
+
 const M3U_URL = 'https://gist.githubusercontent.com/skabajah/ac96fc383152824c0d1951aab3f4ad0a/raw/saturn.m3u8';
 
 const LOADING_FALLBACK_MS = 15000;
@@ -198,7 +199,7 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
 
 // ══════════════════════════════════════════════════════════
 // Radio cover (DOM only; styling lives in CSS)
-// fixed 10x6 synchronous build — no layout reads, no rAF
+// fixed 8x5 synchronous build — no layout reads, no rAF
 // ══════════════════════════════════════════════════════════
 function clearRadioCover() {
   const existing = document.getElementById('radioCover');
@@ -230,7 +231,7 @@ function applyPosterForChannel(ch) {
     app.appendChild(cover);
   }
 
-  // 10x6 = 60 tiles, built synchronously
+  // 8x5 = 40 tiles, built synchronously
   const frag = document.createDocumentFragment();
   for (let i = 0; i < COVER_COLS * COVER_ROWS; i++) {
     const row = Math.floor(i / COVER_COLS);
@@ -255,6 +256,28 @@ function applyPosterForChannel(ch) {
 }
 
 // ══════════════════════════════════════════════════════════
+// [FIX 6] Heavy-source notice (1080p+ single-variant, e.g. cbc)
+// Bare <div id="heavyNotice"> — styling is left to CSS.
+// ══════════════════════════════════════════════════════════
+function buildHeavyNotice() {
+  const el = document.createElement('div');
+  el.id = 'heavyNotice';
+  el.textContent = '1080p source — may take longer to start';
+  return el;
+}
+
+function showHeavyNotice() {
+  if (document.getElementById('heavyNotice')) return;
+  const host = (typeof wrapper !== 'undefined' && wrapper) || app || document.body;
+  host.appendChild(buildHeavyNotice());
+}
+
+function clearHeavyNotice() {
+  const existing = document.getElementById('heavyNotice');
+  if (existing) existing.remove();
+}
+
+// ══════════════════════════════════════════════════════════
 // Core teardown / channel change
 // ══════════════════════════════════════════════════════════
 // [FIX 3] single named canplay handler, add/removeEventListener instead of
@@ -265,6 +288,8 @@ function onPlayerCanPlay() {
   // [FIX 4] explicit clear (endLoading already does this, belt-and-braces)
   clearTimeout(loadingFallbackTimer);
   loadingFallbackTimer = null;
+  // [FIX 6] hide heavy notice once playback starts
+  clearHeavyNotice();
   endLoading();
   showMenu();
   resetMenuTimer();
@@ -274,6 +299,8 @@ let currentPlayIndex = null; // [FIX 3] index for the active canplay handler
 
 function clearLast() {
   clearRadioCover();
+  // [FIX 6] destroy heavy notice on every channel move
+  clearHeavyNotice();
   stopRadio();
   endLoading();
 
@@ -409,6 +436,13 @@ function playHls(ch, myIndex) {
 
     myHls.on(Hls.Events.MANIFEST_PARSED, () => {
       if (hls !== myHls || currentIndex !== myIndex) return;
+
+      // [FIX 6] detect heavy source — flag only, no cap, no stream change
+      const heights = (myHls.levels || []).map(l => l.height || 0);
+      const maxHeight = Math.max(0, ...heights);
+      ch.isHeavy = !ch.isRadio && maxHeight >= 1080;
+      if (ch.isHeavy) showHeavyNotice();
+
       // audio-only HLS (radio) has no video levels to cap
       if (!ch.isRadio) applyResolutionBounds(myHls, MIN_HEIGHT, MAX_HEIGHT);
       player.play().catch(() => {});
