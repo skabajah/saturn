@@ -1,10 +1,4 @@
 #EXTM3U
-<<<<<<< HEAD
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="audio",DEFAULT=YES,AUTOSELECT=YES,URI="https://live.eu-north-1b.cf.dmcdn.net/sec2(Z4rXdi3RhFV0GxaqAwwwfLAetRnH017XuACqYxDnVcWNZmnBfOmWTkyTRt1Pl3rQb1euguvFVpN9mOXOcvD8fh6V1VIkAdwlgcMvS1K-i4aQWZ7WBpoSW2iBGyickuGeg52BZtXQMSnGSraC4idwysQmPBL2v1e6-NzWS09kBhj7mrmHdE6bWNrcpubRCfMc)/dm/010/3/x8n6dm7/s/live-aac-128.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="audio",DEFAULT=YES,AUTOSELECT=YES,URI="https://live.eu-north-1b.cf.dmcdn.net/sec2(KTA9a2W15Vj_Mvw_qNdvjEdN265y1EKQIBTptQsgMevmcqLgA04Q0S23LasOIgymoWFrB3swMlWg5xdz3Qaxkgyp8DecdSPnT5ZyED70LDPtoFxDOfV2dgO4cEgtGzDUerG2yfUxGz4xTdcS6GUj1p8UZAWRgFmiSCOmmRMOK1S5pv8K02pijqx41aKSwaq9)/dm/010/3/x8n6dm7/s/live-aac-128.m3u8"
 #EXT-X-STREAM-INF:AUDIO="aud"
-https://live.eu-north-1b.cf.dmcdn.net/sec2(Z4rXdi3RhFV0GxaqAwwwfLAetRnH017XuACqYxDnVcWNZmnBfOmWTkyTRt1Pl3rQb1euguvFVpN9mOXOcvD8fh6V1VIkAdwlgcMvS1K-i4aQWZ7WBpoSW2iBGyickuGeg52BZtXQMSnGSraC4idwysQmPBL2v1e6-NzWS09kBhj7mrmHdE6bWNrcpubRCfMc)/dm/010/3/x8n6dm7/s/live-h264-480.m3u8
-=======
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="audio",DEFAULT=YES,AUTOSELECT=YES,URI="https://live.eu-north-1b.cf.dmcdn.net/sec2(1NP5K3WeXyzSpIpCuHD0kVCEOmd7HszhN8RkX-iRq9ynjdwGLyt4LXEcwj6ZZCQZJPSdHPMDvgacKRctUEexrVxxMotVcBr_VXAyJSUPX5vJpPWcf0hEj0iAFx8XKaCgYKLXBfhzMJ-7_MaMFT84aS3z42A1RRb_0Rbif8Zq5ND6M7KsVb-1Uzg2_-eKXeoc)/dm/010/3/x8n6dm7/s/live-aac-128.m3u8"
-#EXT-X-STREAM-INF:AUDIO="aud"
-https://live.eu-north-1b.cf.dmcdn.net/sec2(1NP5K3WeXyzSpIpCuHD0kVCEOmd7HszhN8RkX-iRq9ynjdwGLyt4LXEcwj6ZZCQZJPSdHPMDvgacKRctUEexrVxxMotVcBr_VXAyJSUPX5vJpPWcf0hEj0iAFx8XKaCgYKLXBfhzMJ-7_MaMFT84aS3z42A1RRb_0Rbif8Zq5ND6M7KsVb-1Uzg2_-eKXeoc)/dm/010/3/x8n6dm7/s/live-h264-480.m3u8
->>>>>>> 94cedbf61f4058448f6598c07f2d2cb7e3be904b
+https://live.eu-north-1b.cf.dmcdn.net/sec2(KTA9a2W15Vj_Mvw_qNdvjEdN265y1EKQIBTptQsgMevmcqLgA04Q0S23LasOIgymoWFrB3swMlWg5xdz3Qaxkgyp8DecdSPnT5ZyED70LDPtoFxDOfV2dgO4cEgtGzDUerG2yfUxGz4xTdcS6GUj1p8UZAWRgFmiSCOmmRMOK1S5pv8K02pijqx41aKSwaq9)/dm/010/3/x8n6dm7/s/live-h264-480.m3u8
