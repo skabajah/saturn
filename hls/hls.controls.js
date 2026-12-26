@@ -34,13 +34,14 @@ const wrapper = document.getElementById('videoWrapper');
 // --- Config ---
 const MAX_HEIGHT = 720;
 const MIN_HEIGHT = 480;
+
 const M3U_URL = 'https://gist.githubusercontent.com/skabajah/ac96fc383152824c0d1951aab3f4ad0a/raw/saturn.m3u8';
 
 const LOADING_FALLBACK_MS = 15000;
 
 // fixed radio-cover grid dimensions (must match CSS)
-const COVER_COLS = 10;
-const COVER_ROWS = 6;
+const COVER_COLS = 8;
+const COVER_ROWS = 5;
 
 // ══════════════════════════════════════════════════════════
 // Helpers

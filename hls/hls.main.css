@@ -174,13 +174,13 @@ html, body {
   background: #000;
 }
 
-/* Layer 2: tile grid */
+/* Layer 2: tile grid - match with JS */
 #radioCover .rc-grid {
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns:  repeat(10, 1fr);
-  grid-template-rows:     repeat(6, 1fr);
+  grid-template-columns:  repeat(8, 1fr);
+  grid-template-rows:     repeat(5, 1fr);
   overflow: hidden;
 }
 
