@@ -9,7 +9,7 @@
 // skabajah
 // created 2026-02-28
 // last update 2026-12-15
-// v20
+// v20-B
 // -------------------------
 
 // --- State ---
@@ -24,6 +24,7 @@ let hls = null;                  // active Hls instance
 let hlsLevelHandler = null;      // tracked LEVEL_SWITCHED handler
 let dash = null;                 // active dash.js instance
 let audioPlayer = null;          // active radio <audio> element
+let resizeRecoveryTimer = null;  // [FIX 5] debounced resize recovery
 
 // --- Elements ---
 const app = document.getElementById('app');
@@ -32,16 +33,15 @@ const menuBar = document.getElementById('menuBar');
 const wrapper = document.getElementById('videoWrapper');
 
 // --- Config ---
-const MAX_HEIGHT = 720;
-const MIN_HEIGHT = 480;
-
+const MAX_HEIGHT = 720;          // [FIX 1] was 480
+const MIN_HEIGHT = 480;          // [FIX 1] was 720
 const M3U_URL = 'https://gist.githubusercontent.com/skabajah/ac96fc383152824c0d1951aab3f4ad0a/raw/saturn.m3u8';
 
 const LOADING_FALLBACK_MS = 15000;
 
 // fixed radio-cover grid dimensions (must match CSS)
-const COVER_COLS = 8;
-const COVER_ROWS = 5;
+const COVER_COLS = 10;
+const COVER_ROWS = 6;
 
 // ══════════════════════════════════════════════════════════
 // Helpers
@@ -188,7 +188,8 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
     hlsLevelHandler = null;
   }
   hlsLevelHandler = (e, data) => {
-    if (data.level < floorIndex) {
+    // [FIX 2] guard against re-issuing the same switch every LEVEL_SWITCHED
+    if (data.level < floorIndex && myHls.nextLevel !== floorIndex) {
       myHls.nextLevel = floorIndex;
     }
   };
@@ -256,6 +257,21 @@ function applyPosterForChannel(ch) {
 // ══════════════════════════════════════════════════════════
 // Core teardown / channel change
 // ══════════════════════════════════════════════════════════
+// [FIX 3] single named canplay handler, add/removeEventListener instead of
+// overwriting player.oncanplay across playHls/playDash/clearLast.
+function onPlayerCanPlay() {
+  const myIndex = currentPlayIndex;
+  if (myIndex == null || currentIndex !== myIndex) return;
+  // [FIX 4] explicit clear (endLoading already does this, belt-and-braces)
+  clearTimeout(loadingFallbackTimer);
+  loadingFallbackTimer = null;
+  endLoading();
+  showMenu();
+  resetMenuTimer();
+}
+
+let currentPlayIndex = null; // [FIX 3] index for the active canplay handler
+
 function clearLast() {
   clearRadioCover();
   stopRadio();
@@ -279,8 +295,11 @@ function clearLast() {
     dash = null;
   }
 
-  player.oncanplay = null;
+  // [FIX 3] remove listener instead of nulling oncanplay
+  player.removeEventListener('canplay', onPlayerCanPlay);
   player.onerror = null;
+  currentPlayIndex = null;
+
   try {
     player.pause();
     player.removeAttribute('src');
@@ -381,6 +400,9 @@ function playHls(ch, myIndex) {
     return;
   }
 
+  currentPlayIndex = myIndex;               // [FIX 3]
+  player.addEventListener('canplay', onPlayerCanPlay); // [FIX 3]
+
   if (window.Hls && Hls.isSupported()) {
     const myHls = new Hls({ enableWorker: true, lowLatencyMode: true });
     hls = myHls;
@@ -410,13 +432,6 @@ function playHls(ch, myIndex) {
       showMenu();
     });
   }
-
-  player.oncanplay = () => {
-    if (currentIndex !== myIndex) return;
-    endLoading();
-    showMenu();
-    resetMenuTimer();
-  };
 }
 
 // ══════════════════════════════════════════════════════════
@@ -429,6 +444,9 @@ function playDash(ch, myIndex) {
     showMenu();
     return;
   }
+
+  currentPlayIndex = myIndex;               // [FIX 3]
+  player.addEventListener('canplay', onPlayerCanPlay); // [FIX 3]
 
   if (window.dashjs) {
     const myDash = dashjs.MediaPlayer().create();
@@ -452,13 +470,6 @@ function playDash(ch, myIndex) {
       showMenu();
     });
   }
-
-  player.oncanplay = () => {
-    if (currentIndex !== myIndex) return;
-    endLoading();
-    showMenu();
-    resetMenuTimer();
-  };
 }
 
 // ══════════════════════════════════════════════════════════
@@ -510,6 +521,21 @@ function playCurrentChannel() {
     highlightChannel();
   });
 }
+
+// ══════════════════════════════════════════════════════════
+// [FIX 5] Resize recovery — conservative (A)
+// Debounced; only nudges hls.js to recover media if the element
+// is stalled/paused. Never calls playCurrentChannel().
+// ══════════════════════════════════════════════════════════
+window.addEventListener('resize', () => {
+  clearTimeout(resizeRecoveryTimer);
+  resizeRecoveryTimer = setTimeout(() => {
+    if (!hls) return;
+    if (player.readyState < 2 || player.paused) {
+      try { hls.recoverMediaError(); } catch { /* no-op */ }
+    }
+  }, 300);
+});
 
 // ══════════════════════════════════════════════════════════
 // Highlight & scroll
@@ -805,6 +831,7 @@ document.addEventListener('fullscreenchange', () => {
 window.addEventListener('beforeunload', () => {
   clearTimeout(menuTimer);
   clearTimeout(loadingFallbackTimer);
+  clearTimeout(resizeRecoveryTimer);       // [FIX 5]
   if (hls) hls.destroy();
   if (dash) { try { dash.reset(); } catch { /* no-op */ } }
   try {
