@@ -263,7 +263,7 @@ function buildHeavyNotice() {
   const el = document.createElement('div');
   el.id = 'heavyNotice';
   // el.textContent = 'Slow source — may take longer to start';
-  el.innerHTML = 'Slow source — may take longer to start<br>مصدر بطيء — قد يستغرق وقتاً أطول للبدء';
+  el.innerHTML = 'Slow source ... <br>مصدر بطيء ...';
   return el;
 }
 
