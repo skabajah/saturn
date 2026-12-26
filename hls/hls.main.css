@@ -133,6 +133,21 @@ html, body {
 }
 
 
+/* ===== HeavyLoad Notice  ==== */
+#heavyNotice {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 2vw;
+  z-index: 1000;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  border:  solid red 5px;
+}
+
+
 /* =========================
    Video
    ========================= */
