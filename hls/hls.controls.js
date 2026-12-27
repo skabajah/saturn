@@ -9,12 +9,13 @@
 // skabajah
 // created 2026-02-28
 // last update 2026-12-26
-// v22
+// v23
 // -------------------------
 
 // imports
 import('./tape-cover.js'); 
 import('./radio-player.js'); 
+import('./menu-bar.js'); 
 
 // --- State ---
 let channels = [];
