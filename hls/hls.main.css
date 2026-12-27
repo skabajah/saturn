@@ -437,6 +437,6 @@ video::cue, #videoPlayer::cue {
 #videoWrapper { 
   left: 0;
   transform: unset; 
-  top: 5vh;
+  top: 4.5vh;
 } 
 
