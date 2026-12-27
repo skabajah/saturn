@@ -21,8 +21,6 @@ import('./menu-bar.js');
 let channels = [];
 let currentIndex = 0;
 let lastIndex = 0;               // for wrap detection
-let isMenuVisible = true;
-let menuTimer;
 let loadingFallbackTimer = null; // 15s safety timer
 let isLoading = false;
 let hls = null;                  // active Hls instance
