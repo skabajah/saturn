@@ -544,6 +544,3 @@ window.addEventListener('beforeunload', () => {
   } catch { /* no-op */ }
   destroyRadioPlayer();
 });
-
-// --- Init ---
-loadM3U();
