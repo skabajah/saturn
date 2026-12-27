@@ -431,7 +431,9 @@ video::cue, #videoPlayer::cue {
     width: 100vw;
     background: #000000;
 }
-#app { 
-  top:  4.5vh;
- }
+#videoWrapper { 
+    left: 0;
+    transform: unset; 
+    top: 5vh;
+} 
 
