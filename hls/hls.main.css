@@ -425,15 +425,18 @@ video::cue, #videoPlayer::cue {
    ========================= */
 
 #tape-cover {
-    height: 4.5vh;
-    position: fixed;
-    bottom: 0;
-    width: 100vw;
-    background: #000000;
+  height: 5vh;
+  position: fixed;
+  bottom: 0;
+  width: 100vw;
+  background: #000000;
+}
+#videoPlayer{ 
+  transform: scale(1.0); 
 }
 #videoWrapper { 
-    left: 0;
-    transform: unset; 
-    top: 5vh;
+  left: 0;
+  transform: unset; 
+  top: 5vh;
 } 
 
