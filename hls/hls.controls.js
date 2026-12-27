@@ -14,15 +14,7 @@
 
 // imports
 import('./tape-cover.js'); 
-
-import {
-  stopRadio,
-  destroyRadioPlayer,
-  resolveRadioUrl,
-  playAudioStream,
-  clearRadioCover,
-  applyPosterForChannel
-} from './radio-player.js';
+import('./radio-player.js'); 
 
 // --- State ---
 let channels = [];
