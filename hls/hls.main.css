@@ -434,3 +434,17 @@ video::cue, #videoPlayer::cue {
 #app:fullscreen *  {
   cursor: none;
 }
+
+
+
+
+/*tape cover */
+
+#tape-cover {
+    height: 8vh;
+    position: fixed;
+    bottom: 0;
+    width: 100vw;
+    background: #000000;
+}
+
