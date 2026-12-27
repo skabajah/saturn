@@ -12,6 +12,10 @@
 // v22
 // -------------------------
 
+// imports
+import('./tape-cover.js'); 
+
+
 // --- State ---
 let channels = [];
 let currentIndex = 0;
