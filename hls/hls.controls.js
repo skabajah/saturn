@@ -13,9 +13,12 @@
 // -------------------------
 
 // imports
-import('./tape-cover.js'); 
-import('./radio-player.js'); 
-import('./menu-bar.js'); 
+Promise.all([
+  import('./tape-cover.js'),
+  import('./radio-player.js'),
+  import('./menu-bar.js')
+]).then(loadM3U);
+
 
 // --- State ---
 let channels = [];
