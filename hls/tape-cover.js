@@ -6,7 +6,7 @@
   tapeCover.id = 'tape-cover';
   document.body.appendChild(tapeCover);
 
-  const app = document.getElementById('app');
+  const app = document.getElementById('videoWrapper');
   if (app && app.nextSibling !== tapeCover) {
     app.parentNode.insertBefore(tapeCover, app.nextSibling);
   }
