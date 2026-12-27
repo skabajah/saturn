@@ -27,6 +27,8 @@ let hls = null;                  // active Hls instance
 let hlsLevelHandler = null;      // tracked LEVEL_SWITCHED handler
 let dash = null;                 // active dash.js instance
 let resizeRecoveryTimer = null;  // [FIX 5] debounced resize recovery
+let menuTimer;
+let isMenuVisible = true;
 
 // --- Elements ---
 const app = document.getElementById('app');
