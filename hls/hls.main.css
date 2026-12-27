@@ -405,23 +405,6 @@ html, body {
 }
 
 
-/*
-.channel.active::before {
-  content: "";
-  z-index: -1;
-  position: absolute;
-  inset: 1vw;
-  background-image: var(--logo);
-  background-size: auto 100%;
-  background-repeat: no-repeat; 
-  background-position: right;
-  filter: grayscale(1) opacity(30%) invert(30%);
-  animation: slide 8s linear infinite;
-}
-*/
-
-
-
 
 /* =========================
    closed captions  
@@ -437,8 +420,9 @@ video::cue, #videoPlayer::cue {
 
 
 
-
-/*tape cover */
+/* =========================
+   tape cover  
+   ========================= */
 
 #tape-cover {
     height: 8vh;
