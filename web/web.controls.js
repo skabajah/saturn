@@ -10,8 +10,10 @@
 // 2026-02-28
 // light
 // -------------------------
-// import('./tape-cover.js'); 
+
+// imports
 import('https://skabajah.github.io/saturn/hls/tape-cover.js');
+
 // --- State ---
 let channels = [];
 let currentIndex = 0;
