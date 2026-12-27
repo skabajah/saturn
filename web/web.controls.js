@@ -10,6 +10,7 @@
 // 2026-02-28
 // light
 // -------------------------
+import('./tape-cover.js'); 
 
 // --- State ---
 let channels = [];
