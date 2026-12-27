@@ -40,6 +40,21 @@ const player = document.getElementById('videoPlayer');
 const menuBar = document.getElementById('menuBar');
 const wrapper = document.getElementById('videoWrapper');
 
+
+
+// expose live bindings for menu-bar.js (module scope can't see these lets)
+Object.defineProperties(window, {
+  channels:           { get: () => channels,           set: v => channels = v },
+  currentIndex:       { get: () => currentIndex,       set: v => currentIndex = v },
+  lastIndex:          { get: () => lastIndex,          set: v => lastIndex = v },
+  isMenuVisible:      { get: () => isMenuVisible,      set: v => isMenuVisible = v },
+  isLoading:          { get: () => isLoading,          set: v => isLoading = v },
+  menuTimer:          { get: () => menuTimer,          set: v => menuTimer = v },
+  menuBar:            { get: () => menuBar },
+  logoForRender:      { get: () => logoForRender },
+  playCurrentChannel: { get: () => playCurrentChannel },
+});
+
 // --- Config ---
 const MAX_HEIGHT = 720;          
 const MIN_HEIGHT = 480;        
