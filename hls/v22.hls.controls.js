@@ -15,14 +15,6 @@
 // imports
 import('./tape-cover.js'); 
 
-import {
-  stopRadio,
-  destroyRadioPlayer,
-  resolveRadioUrl,
-  playAudioStream,
-  clearRadioCover,
-  applyPosterForChannel
-} from './radio-player.js';
 
 // --- State ---
 let channels = [];
@@ -35,6 +27,7 @@ let isLoading = false;
 let hls = null;                  // active Hls instance
 let hlsLevelHandler = null;      // tracked LEVEL_SWITCHED handler
 let dash = null;                 // active dash.js instance
+let audioPlayer = null;          // active radio <audio> element
 let resizeRecoveryTimer = null;  // [FIX 5] debounced resize recovery
 
 // --- Elements ---
@@ -50,7 +43,11 @@ const MIN_HEIGHT = 480;
 const M3U_URL = 'https://gist.githubusercontent.com/skabajah/ac96fc383152824c0d1951aab3f4ad0a/raw/saturn.m3u8';
 
 const LOADING_FALLBACK_MS = 15000;
- 
+
+// fixed radio-cover grid dimensions (must match CSS)
+const COVER_COLS = 8;
+const COVER_ROWS = 5;
+
 // ══════════════════════════════════════════════════════════
 // Helpers
 // ══════════════════════════════════════════════════════════
@@ -90,7 +87,35 @@ function logoForRender(raw) {
   if (normalised) return normalised;
   return String(raw || '').trim();
 }
- 
+
+// --- Radio player lifecycle ---
+function createRadioPlayer() {
+  if (audioPlayer) return audioPlayer;
+  audioPlayer = document.createElement('audio');
+  audioPlayer.preload = 'none';
+  audioPlayer.style.display = 'none';
+  document.body.appendChild(audioPlayer);
+  return audioPlayer;
+}
+
+function destroyRadioPlayer() {
+  if (!audioPlayer) return;
+  audioPlayer.oncanplay = null;
+  audioPlayer.onerror = null;
+  audioPlayer.onplay = null;
+  audioPlayer.onpause = null;
+  try {
+    audioPlayer.pause();
+    audioPlayer.removeAttribute('src');
+    audioPlayer.load();
+    audioPlayer.remove();
+  } catch { /* no-op */ }
+  audioPlayer = null;
+}
+
+function stopRadio() {
+  destroyRadioPlayer();
+}
 
 // --- Menu show/hide + timeout ---
 function showMenu() {
@@ -176,7 +201,63 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
   myHls.on(Hls.Events.LEVEL_SWITCHED, hlsLevelHandler);
 }
 
- 
+// ══════════════════════════════════════════════════════════
+// Radio cover (DOM only; styling lives in CSS)
+// fixed 10x6 synchronous build — no layout reads, no rAF
+// ══════════════════════════════════════════════════════════
+function clearRadioCover() {
+  const existing = document.getElementById('radioCover');
+  if (existing) existing.remove();
+}
+
+function applyPosterForChannel(ch) {
+  clearRadioCover();
+  if (!ch.isRadio) return;
+  const logo = logoForRender(ch.logo);
+  if (!logo) return;
+
+  const cover = document.createElement('div');
+  cover.id = 'radioCover';
+  cover.setAttribute('aria-hidden', 'true');
+
+  const black = document.createElement('div');
+  black.className = 'rc-black';
+
+  const grid = document.createElement('div');
+  grid.className = 'rc-grid';
+
+  cover.appendChild(black);
+  cover.appendChild(grid);
+
+  if (menuBar && menuBar.parentNode === app) {
+    app.insertBefore(cover, menuBar);
+  } else {
+    app.appendChild(cover);
+  }
+
+  // 10x6 = 60 tiles, built synchronously
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < COVER_COLS * COVER_ROWS; i++) {
+    const row = Math.floor(i / COVER_COLS);
+    const col = i % COVER_COLS;
+
+    const tile = document.createElement('div');
+    tile.className = 'rc-tile';
+
+    if ((row + col) % 2 === 0) {
+      const img = document.createElement('img');
+      img.src = logo;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      tile.appendChild(img);
+    }
+    frag.appendChild(tile);
+  }
+  grid.appendChild(frag);
+
+  return cover;
+}
 
 // ══════════════════════════════════════════════════════════
 // Core teardown / channel change
@@ -237,8 +318,82 @@ function changeChannel(delta) {
   playCurrentChannel();
   showMenu();
 }
- 
- 
+
+// ══════════════════════════════════════════════════════════
+// Radio stream resolution — ONLY for extensionless radio URLs
+// headers-only sniff with AbortController (never reads audio body)
+// ══════════════════════════════════════════════════════════
+async function resolveRadioUrl(ch) {
+  const streamUrl = (ch.url || '').trim();
+  if (!streamUrl) throw new Error('empty url');
+
+  const controller = new AbortController();
+  let res;
+  try {
+    res = await fetch(streamUrl, {
+      method: 'GET',
+      cache: 'no-cache',
+      signal: controller.signal
+    });
+  } catch (err) {
+    controller.abort();
+    throw err;
+  }
+
+  const ct = (res.headers.get('content-type') || '').toLowerCase();
+
+  if (ct.includes('mpegurl') || ct.includes('vnd.apple') || ct.includes('m3u8')) {
+    try {
+      const text = await res.text();
+      const first = text.split(/\r?\n/).map(l => l.trim()).find(l => l && !l.startsWith('#'));
+      if (first) {
+        const resolved = new URL(first, streamUrl).href;
+        return { url: resolved, isHls: true };
+      }
+      return { url: streamUrl, isHls: true };
+    } catch {
+      return { url: streamUrl, isHls: true };
+    }
+  }
+
+  try { controller.abort(); } catch { /* no-op */ }
+  return { url: streamUrl, isHls: false };
+}
+
+// ══════════════════════════════════════════════════════════
+// Audio playback (plain radio streams)
+// ══════════════════════════════════════════════════════════
+function playAudioStream(streamUrl, myIndex) {
+  const ap = createRadioPlayer();
+  ap.src = streamUrl;
+
+  ap.oncanplay = () => {
+    if (currentIndex !== myIndex) return;
+    endLoading();
+    showMenu();
+    resetMenuTimer();
+  };
+
+  ap.onerror = () => {
+    if (currentIndex !== myIndex) return;
+    console.error('Radio stream error:', {
+      url: ap.currentSrc || ap.src,
+      code: ap.error?.code,
+      message: ap.error?.message
+    });
+    endLoading();
+    showMenu();
+    destroyRadioPlayer();
+  };
+
+  ap.play().catch((err) => {
+    if (currentIndex !== myIndex) return;
+    console.warn('Radio play() rejected:', err);
+    endLoading();
+    showMenu();
+  });
+}
+
 // ══════════════════════════════════════════════════════════
 // Video playback — HLS (hls.js)
 // ══════════════════════════════════════════════════════════
