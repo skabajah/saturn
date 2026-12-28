@@ -423,7 +423,7 @@ video::cue, #videoPlayer::cue {
 /* =========================
    tape cover  
    ========================= */
-
+/*
 #tape-cover {
   height: 5vh;
   position: fixed;
@@ -440,3 +440,4 @@ video::cue, #videoPlayer::cue {
   top: 4.5vh;
 } 
 
+*/

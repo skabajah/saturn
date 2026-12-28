@@ -1,7 +1,7 @@
 // index.js
 const VERSIONS = {
-  '1': './v22.hls.controls.js',
-  '0': './v23.hls.controls.js',
+  '0': './v22.hls.controls.js',
+  '1': './v23.hls.controls.js',
   
 };
 
