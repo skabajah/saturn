@@ -301,10 +301,9 @@ html, body {
   justify-content: space-evenly; 
   border: solid 1px #e6e6e636;
   border-radius: 1vh;
-  /*background: #ffffff12;*/
   background: #00000012;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px); /* Safari support */
+  backdrop-filter: blur(2vw);
+  -webkit-backdrop-filter: blur(2vw);  
   margin: 0 2vw ;
   overflow: hidden;
 }
