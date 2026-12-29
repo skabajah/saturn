@@ -357,7 +357,7 @@ html, body {
   height: 100%;
   object-fit: contain;
   transform: scale(70%);
-  filter: grayscale(90%) brightness(0.5);
+  /*filter: grayscale(90%) brightness(0.5);*/
   opacity: 0.6;
   transition: filter 0.3s ease, opacity 0.3s ease;
 }
