@@ -302,8 +302,8 @@ html, body {
   border: solid 1px #e6e6e636;
   border-radius: 2vw;
   background: #00000012;
-  backdrop-filter: blur(2vw);
-  -webkit-backdrop-filter: blur(2vw);  
+  backdrop-filter: blur(3vw);
+  -webkit-backdrop-filter: blur(3vw);  
   margin: 0 2vw ;
   overflow: hidden;
 }
