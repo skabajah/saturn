@@ -1,4 +1,0 @@
-#EXTM3U
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="audio",DEFAULT=YES,AUTOSELECT=YES,URI="https://live.eu-north-1b.cf.dmcdn.net/sec2(H7IBEMRWpby08z2E8kl3764ga7r1i8mvJNQREexVaFJtrchCK8Do0DtLLeYfvjvEMs_rc1bFxbdVKLstxYWMf1-zHbLf_LCrQq1PPJUd67JyGhMg1Fq7M_E2v9yazADq9c70zUlBsH02yJRob_q49wr227C9IAhyaxYiaroJ9vFQfcrJusorsuQMvm8reyEC)/dm/010/3/x84nun4/s/live-aac-128.m3u8"
-#EXT-X-STREAM-INF:AUDIO="aud"
-https://live.eu-north-1b.cf.dmcdn.net/sec2(H7IBEMRWpby08z2E8kl3764ga7r1i8mvJNQREexVaFJtrchCK8Do0DtLLeYfvjvEMs_rc1bFxbdVKLstxYWMf1-zHbLf_LCrQq1PPJUd67JyGhMg1Fq7M_E2v9yazADq9c70zUlBsH02yJRob_q49wr227C9IAhyaxYiaroJ9vFQfcrJusorsuQMvm8reyEC)/dm/010/3/x84nun4/s/live-h264-480.m3u8
