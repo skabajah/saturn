@@ -10,7 +10,9 @@
 // created 2026-02-28
 // last update 2026-12-30
 // v24
+// rever to v22 without tape cover 
 // -------------------------
+ 
 
 // --- State ---
 let channels = [];
@@ -24,8 +26,7 @@ let hls = null;                  // active Hls instance
 let hlsLevelHandler = null;      // tracked LEVEL_SWITCHED handler
 let dash = null;                 // active dash.js instance
 let audioPlayer = null;          // active radio <audio> element
-let resizeRecoveryTimer = null;  // debounced resize recovery
-let currentPlayIndex = null;     // index for the active canplay handler
+let resizeRecoveryTimer = null;  // [FIX 5] debounced resize recovery
 
 // --- Elements ---
 const app = document.getElementById('app');
@@ -34,12 +35,16 @@ const menuBar = document.getElementById('menuBar');
 const wrapper = document.getElementById('videoWrapper');
 
 // --- Config ---
-const MIN_HEIGHT = 480;
-const MAX_HEIGHT = 720;
+const MAX_HEIGHT = 720;          
+const MIN_HEIGHT = 480;        
 
 const M3U_URL = 'https://gist.githubusercontent.com/skabajah/ac96fc383152824c0d1951aab3f4ad0a/raw/saturn.m3u8';
 
 const LOADING_FALLBACK_MS = 15000;
+
+// fixed radio-cover grid dimensions (must match CSS)
+const COVER_COLS = 8;
+const COVER_ROWS = 5;
 
 // ══════════════════════════════════════════════════════════
 // Helpers
@@ -186,7 +191,7 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
     hlsLevelHandler = null;
   }
   hlsLevelHandler = (e, data) => {
-    // guard against re-issuing the same switch every LEVEL_SWITCHED
+    // [FIX 2] guard against re-issuing the same switch every LEVEL_SWITCHED
     if (data.level < floorIndex && myHls.nextLevel !== floorIndex) {
       myHls.nextLevel = floorIndex;
     }
@@ -195,13 +200,72 @@ function applyResolutionBounds(myHls, minHeight, maxHeight) {
 }
 
 // ══════════════════════════════════════════════════════════
-// Core teardown / channel change
-// single named canplay handler, add/removeEventListener instead of
-// overwriting player.oncanplay across playHls/playDash/clearLast.
+// Radio cover (DOM only; styling lives in CSS)
+// fixed 10x6 synchronous build — no layout reads, no rAF
 // ══════════════════════════════════════════════════════════
+function clearRadioCover() {
+  const existing = document.getElementById('radioCover');
+  if (existing) existing.remove();
+}
+
+function applyPosterForChannel(ch) {
+  clearRadioCover();
+  if (!ch.isRadio) return;
+  const logo = logoForRender(ch.logo);
+  if (!logo) return;
+
+  const cover = document.createElement('div');
+  cover.id = 'radioCover';
+  cover.setAttribute('aria-hidden', 'true');
+
+  const black = document.createElement('div');
+  black.className = 'rc-black';
+
+  const grid = document.createElement('div');
+  grid.className = 'rc-grid';
+
+  cover.appendChild(black);
+  cover.appendChild(grid);
+
+  if (menuBar && menuBar.parentNode === app) {
+    app.insertBefore(cover, menuBar);
+  } else {
+    app.appendChild(cover);
+  }
+
+  // 10x6 = 60 tiles, built synchronously
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < COVER_COLS * COVER_ROWS; i++) {
+    const row = Math.floor(i / COVER_COLS);
+    const col = i % COVER_COLS;
+
+    const tile = document.createElement('div');
+    tile.className = 'rc-tile';
+
+    if ((row + col) % 2 === 0) {
+      const img = document.createElement('img');
+      img.src = logo;
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      tile.appendChild(img);
+    }
+    frag.appendChild(tile);
+  }
+  grid.appendChild(frag);
+
+  return cover;
+}
+
+// ══════════════════════════════════════════════════════════
+// Core teardown / channel change
+// ══════════════════════════════════════════════════════════
+// [FIX 3] single named canplay handler, add/removeEventListener instead of
+// overwriting player.oncanplay across playHls/playDash/clearLast.
 function onPlayerCanPlay() {
   const myIndex = currentPlayIndex;
   if (myIndex == null || currentIndex !== myIndex) return;
+  // [FIX 4] explicit clear (endLoading already does this, belt-and-braces)
   clearTimeout(loadingFallbackTimer);
   loadingFallbackTimer = null;
   endLoading();
@@ -209,7 +273,10 @@ function onPlayerCanPlay() {
   resetMenuTimer();
 }
 
+let currentPlayIndex = null; // [FIX 3] index for the active canplay handler
+
 function clearLast() {
+  clearRadioCover();
   stopRadio();
   endLoading();
 
@@ -231,6 +298,7 @@ function clearLast() {
     dash = null;
   }
 
+  // [FIX 3] remove listener instead of nulling oncanplay
   player.removeEventListener('canplay', onPlayerCanPlay);
   player.onerror = null;
   currentPlayIndex = null;
@@ -335,8 +403,8 @@ function playHls(ch, myIndex) {
     return;
   }
 
-  currentPlayIndex = myIndex;
-  player.addEventListener('canplay', onPlayerCanPlay);
+  currentPlayIndex = myIndex;               // [FIX 3]
+  player.addEventListener('canplay', onPlayerCanPlay); // [FIX 3]
 
   if (window.Hls && Hls.isSupported()) {
     const myHls = new Hls({ enableWorker: true, lowLatencyMode: true });
@@ -380,8 +448,8 @@ function playDash(ch, myIndex) {
     return;
   }
 
-  currentPlayIndex = myIndex;
-  player.addEventListener('canplay', onPlayerCanPlay);
+  currentPlayIndex = myIndex;               // [FIX 3]
+  player.addEventListener('canplay', onPlayerCanPlay); // [FIX 3]
 
   if (window.dashjs) {
     const myDash = dashjs.MediaPlayer().create();
@@ -409,7 +477,7 @@ function playDash(ch, myIndex) {
 
 // ══════════════════════════════════════════════════════════
 // Main dispatch
-// start the stream first, defer highlight to the next frame
+// v21: start the stream first, defer cover + highlight to the next frame
 // ══════════════════════════════════════════════════════════
 function playCurrentChannel() {
   const ch = channels[currentIndex];
@@ -448,16 +516,17 @@ function playCurrentChannel() {
     playAudioStream(ch.url, myIndex);
   }
 
-  // 2. Menu highlight — deferred one frame, guarded so rapid zaps
-  //    don't build stale UI.
+  // 2. Menu/cover graphics — deferred one frame (single rAF, no doubling)
+  //    Guarded so rapid zaps don't build stale UI.
   requestAnimationFrame(() => {
     if (currentIndex !== myIndex) return;
+    applyPosterForChannel(ch);
     highlightChannel();
   });
 }
 
 // ══════════════════════════════════════════════════════════
-// Resize recovery — conservative
+// [FIX 5] Resize recovery — conservative (A)
 // Debounced; only nudges hls.js to recover media if the element
 // is stalled/paused. Never calls playCurrentChannel().
 // ══════════════════════════════════════════════════════════
@@ -473,7 +542,7 @@ window.addEventListener('resize', () => {
 
 // ══════════════════════════════════════════════════════════
 // Highlight & scroll
-// instant scroll (no smooth animation queue) + batched wrap reads
+// v21: instant scroll (no smooth animation queue) + batched wrap reads
 // ══════════════════════════════════════════════════════════
 function highlightChannel() {
   const items = Array.from(menuBar.querySelectorAll('.channel'));
@@ -506,6 +575,7 @@ function highlightChannel() {
     menuBar.classList.add('wrap-pulse');
     setTimeout(() => menuBar.classList.remove('wrap-pulse'), 300);
   } else {
+    // v21: instant scroll — no smooth animation to queue or lag behind
     active.scrollIntoView({
       behavior: 'auto',
       inline: 'center',
@@ -764,7 +834,7 @@ document.addEventListener('fullscreenchange', () => {
 window.addEventListener('beforeunload', () => {
   clearTimeout(menuTimer);
   clearTimeout(loadingFallbackTimer);
-  clearTimeout(resizeRecoveryTimer);
+  clearTimeout(resizeRecoveryTimer);       // [FIX 5]
   if (hls) hls.destroy();
   if (dash) { try { dash.reset(); } catch { /* no-op */ } }
   try {
